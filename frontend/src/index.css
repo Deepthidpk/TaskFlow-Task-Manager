@@ -93,6 +93,10 @@
   animation: driftReverse 14s ease-in-out infinite;
 }
 
+.font-running {
+  font-family: 'Dancing Script', cursive;
+}
+
 .btn-shimmer {
   position: relative;
   overflow: hidden;
