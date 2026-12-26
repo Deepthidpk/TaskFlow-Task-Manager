@@ -17,7 +17,7 @@
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
@@ -30,7 +30,34 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes driftSlow {
+  0%, 100% {
+    transform: translate(-50%, 0px) scale(1);
+  }
+  50% {
+    transform: translate(-46%, 16px) scale(1.06);
+  }
+}
+
+@keyframes driftReverse {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(-24px, -18px) scale(1.08);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
   }
 }
 
@@ -38,51 +65,57 @@
   animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-fade-up-delay {
-  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+.animate-fade-up-1 {
+  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
-.animate-fade-up-delay-2 {
-  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+.animate-fade-up-2 {
+  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.animate-fade-up-3 {
+  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
 }
 
 .animate-float-slow {
   animation: floatSlow 6s ease-in-out infinite;
 }
 
-.bg-dot-pattern {
-  background-image: radial-gradient(rgba(111, 78, 55, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
+.animate-drift-slow {
+  animation: driftSlow 12s ease-in-out infinite;
 }
 
-.reveal-section {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+.animate-drift-reverse {
+  animation: driftReverse 14s ease-in-out infinite;
 }
 
-.reveal-section.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 253, 249, 0.22), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+}
+
+.btn-shimmer:hover::after {
+  animation: shimmerSweep 0.75s ease forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   .animate-fade-up,
-  .animate-fade-up-delay,
-  .animate-fade-up-delay-2,
-  .animate-float-slow {
+  .animate-fade-up-1,
+  .animate-fade-up-2,
+  .animate-fade-up-3,
+  .animate-float-slow,
+  .animate-drift-slow,
+  .animate-drift-reverse {
     animation: none !important;
-  }
-
-  .reveal-section {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
   }
 }
 
