@@ -194,7 +194,7 @@ export default function Landing() {
                     {accentText}
                   </span>
                   {typingHeadline && (
-                    <span className="inline-block w-0.5 h-[0.8em] ml-1 bg-[#6F4E37] align-middle animate-pulse" />
+                    <span className="inline-block w-0.5 h-[0.85em] ml-1 bg-[#6F4E37] align-middle animate-pulse" />
                   )}
                 </h1>
 
