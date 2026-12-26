@@ -40,7 +40,7 @@ export default {
       },
       fontFamily: {
         sans: ['DM Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        cursive: ['"Dancing Script"', 'cursive'],
+        script: ['Caveat', 'cursive'],
       },
       boxShadow: {
         card: '0 1px 2px 0 rgba(51, 37, 29, 0.04)',
