@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractApiError } from '../services/api';
@@ -78,7 +78,15 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-[#F5F0E8] flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card p-6 sm:p-8">
+        <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card p-6 sm:p-8 relative">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#817366] hover:text-[#33251D] hover:bg-[#F5F0E8] transition-colors absolute top-5 left-5"
+            title="Back to home"
+            aria-label="Back to home"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
           <Link to="/" className="flex items-center justify-center gap-2.5 mb-6">
             <div className="w-9 h-9 rounded-xl bg-[#493323] flex items-center justify-center">
               <Sparkles className="w-4 h-4 text-[#FFFDF9]" />
