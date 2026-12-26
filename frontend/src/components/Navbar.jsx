@@ -1,33 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Search, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-
-function getPageTitle(pathname, search) {
-  if (pathname === '/dashboard') return 'Dashboard';
-  if (pathname === '/profile') return 'Settings';
-  if (pathname === '/tasks') {
-    const status = new URLSearchParams(search).get('status');
-    if (status === 'To Do') return 'To Do';
-    if (status === 'In Progress') return 'In Progress';
-    if (status === 'Done') return 'Completed';
-    return 'All Tasks';
-  }
-  return 'TaskFlow';
-}
 
 export default function Navbar({ onOpenSidebar }) {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
-
-  const pageTitle = getPageTitle(location.pathname, location.search);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -65,22 +49,15 @@ export default function Navbar({ onOpenSidebar }) {
 
   return (
     <header className="h-16 bg-[#FFFDF9] border-b border-[#E4D8C8] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3 lg:hidden">
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="lg:hidden p-2 rounded-lg text-[#6F4E37] hover:text-[#33251D] hover:bg-[#EAE0D2]/60"
+          className="p-2 rounded-lg text-[#6F4E37] hover:text-[#33251D] hover:bg-[#EAE0D2]/60"
           aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
-
-        <div className="hidden sm:flex items-baseline gap-2.5 min-w-0">
-          <h2 className="text-sm font-semibold text-[#33251D] truncate">{pageTitle}</h2>
-          <span className="text-xs text-[#817366] truncate">
-            · Hello, {user?.full_name?.split(' ')[0] || 'there'}
-          </span>
-        </div>
       </div>
 
       <form onSubmit={handleSearch} className="flex-1 max-w-sm">
