@@ -188,7 +188,7 @@ export default function Landing() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Staggered Left Copy */}
               <div className="lg:col-span-6 space-y-6">
-                <h1 className="font-serif italic text-4xl sm:text-5xl font-semibold tracking-tight text-[#33251D] leading-[1.15] min-h-[2.3em]">
+                <h1 className="font-cursive text-5xl sm:text-6xl font-bold tracking-normal text-[#33251D] leading-[1.15] min-h-[2.3em]">
                   {prefixText}
                   <span className="text-[#6F4E37] underline decoration-[#D6C2A8] decoration-4 underline-offset-4">
                     {accentText}
