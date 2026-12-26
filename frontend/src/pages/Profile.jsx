@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, LogOut, Mail, Pencil, ShieldCheck, User } from 'lucide-react';
+import { Calendar, LogOut, Mail, Pencil, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { authService } from '../services/authService';
@@ -133,7 +133,7 @@ export default function Profile() {
         {/* Profile Header */}
         <div className="p-6 sm:p-8 flex flex-col items-center text-center border-b border-[#E4D8C8]">
           <div className="relative">
-            <div className="w-28 h-28 rounded-full bg-[#493323] text-[#FFFDF9] text-2xl font-semibold flex items-center justify-center overflow-hidden border-4 border-[#EAE0D2] shadow-card">
+            <div className="w-36 h-36 rounded-full bg-[#493323] text-[#FFFDF9] text-3xl font-semibold flex items-center justify-center overflow-hidden border-4 border-[#EAE0D2] shadow-card">
               {displayedPhoto ? (
                 <img
                   src={displayedPhoto}
@@ -155,11 +155,11 @@ export default function Profile() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#493323] hover:bg-[#33251D] text-[#FFFDF9] border-2 border-[#FFFDF9] flex items-center justify-center shadow-card transition-colors"
+              className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-[#493323] hover:bg-[#33251D] text-[#FFFDF9] border-2 border-[#FFFDF9] flex items-center justify-center shadow-card transition-colors"
               title="Edit profile photo"
               aria-label="Edit profile photo"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="w-4 h-4" />
             </button>
           </div>
 
@@ -167,10 +167,6 @@ export default function Profile() {
           <p className="text-sm text-[#817366]">{user?.email}</p>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EEF3EE] text-[#4D6B53] border border-[#C7D6C9]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {user?.is_active ? 'Active' : 'Inactive'}
-            </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] text-[#6F4E37] border border-[#E4D8C8]">
               <Calendar className="w-3.5 h-3.5" />
               Joined {joinedDate}
