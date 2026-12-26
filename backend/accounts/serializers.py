@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
@@ -20,7 +21,11 @@ class UserSerializer(serializers.ModelSerializer):
         cleaned = value.strip()
         if len(cleaned) < 2:
             raise serializers.ValidationError('Full name must be at least 2 characters long.')
-        return cleaned
+        if not re.fullmatch(r'[A-Za-z ]+', cleaned):
+            raise serializers.ValidationError(
+                'Only letters and spaces are allowed. Special characters and numbers are not allowed.'
+            )
+        return re.sub(r'\s+', ' ', cleaned)
 
     def validate_profile_photo(self, value):
         if value is None:
@@ -45,17 +50,34 @@ class RegisterSerializer(serializers.Serializer):
         cleaned = value.strip()
         if len(cleaned) < 2:
             raise serializers.ValidationError('Full name must be at least 2 characters long.')
-        return cleaned
+        if not re.fullmatch(r'[A-Za-z ]+', cleaned):
+            raise serializers.ValidationError(
+                'Only letters and spaces are allowed. Special characters and numbers are not allowed.'
+            )
+        return re.sub(r'\s+', ' ', cleaned)
 
     def validate_email(self, value):
         normalized = value.strip().lower()
+        if ' ' in normalized:
+            raise serializers.ValidationError('Email address cannot contain spaces.')
         if User.objects.filter(email__iexact=normalized).exists():
             raise serializers.ValidationError('An account with this email address already exists.')
         return normalized
 
     def validate(self, attrs):
-        password = attrs.get('password')
-        confirm_password = attrs.get('confirm_password')
+        password = attrs.get('password', '')
+        confirm_password = attrs.get('confirm_password', '')
+
+        if ' ' in password:
+            raise serializers.ValidationError({'password': 'Password cannot contain spaces.'})
+        if not re.search(r'[A-Z]', password):
+            raise serializers.ValidationError({'password': 'Password must contain at least one uppercase letter.'})
+        if not re.search(r'[a-z]', password):
+            raise serializers.ValidationError({'password': 'Password must contain at least one lowercase letter.'})
+        if not re.search(r'[0-9]', password):
+            raise serializers.ValidationError({'password': 'Password must contain at least one number.'})
+        if not re.search(r'[^A-Za-z0-9\s]', password):
+            raise serializers.ValidationError({'password': 'Password must contain at least one special character.'})
 
         if password != confirm_password:
             raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})

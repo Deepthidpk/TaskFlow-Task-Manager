@@ -6,6 +6,49 @@ import { useToast } from '../context/ToastContext';
 import { extractApiError, extractFieldErrors } from '../services/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
+function validateField(name, value, form) {
+  switch (name) {
+    case 'full_name': {
+      const trimmed = value.trim();
+      if (!trimmed) return 'Full name is required.';
+      if (!/^[A-Za-z\s]+$/.test(value)) {
+        return 'Only letters and spaces are allowed. Special characters and numbers are not allowed.';
+      }
+      if (trimmed.length < 2) return 'Full name must be at least 2 characters.';
+      if (trimmed.length > 150) return 'Full name cannot exceed 150 characters.';
+      return '';
+    }
+    case 'email': {
+      const trimmed = value.trim();
+      if (!trimmed) return 'Email address is required.';
+      if (/\s/.test(trimmed)) return 'Email address cannot contain spaces.';
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)) {
+        return 'Please enter a valid email address (e.g., name@example.com).';
+      }
+      return '';
+    }
+    case 'password': {
+      if (!value) return 'Password is required.';
+      if (/\s/.test(value)) return 'Password cannot contain spaces.';
+      if (value.length < 8) return 'Password must be at least 8 characters long.';
+      if (!/[A-Z]/.test(value)) return 'Password must contain at least one uppercase letter.';
+      if (!/[a-z]/.test(value)) return 'Password must contain at least one lowercase letter.';
+      if (!/[0-9]/.test(value)) return 'Password must contain at least one number.';
+      if (!/[^A-Za-z0-9\s]/.test(value)) {
+        return 'Password must contain at least one special character (e.g., @, #, !, $).';
+      }
+      return '';
+    }
+    case 'confirm_password': {
+      if (!value) return 'Please confirm your password.';
+      if (value !== form.password) return 'Passwords do not match.';
+      return '';
+    }
+    default:
+      return '';
+  }
+}
+
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
@@ -23,41 +66,46 @@ export default function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const validate = () => {
-    const next = {};
-    if (form.full_name.trim().length < 2) {
-      next.full_name = 'Full name must be at least 2 characters.';
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      next.email = 'Please enter a valid email address.';
-    }
-    if (form.password.length < 8) {
-      next.password = 'Password must be at least 8 characters long.';
-    }
-    if (form.password !== form.confirm_password) {
-      next.confirm_password = 'Passwords do not match.';
-    }
-    setErrors(next);
-    return Object.keys(next).length === 0;
+  const validateAll = () => {
+    const next = {
+      full_name: validateField('full_name', form.full_name, form),
+      email: validateField('email', form.email, form),
+      password: validateField('password', form.password, form),
+      confirm_password: validateField('confirm_password', form.confirm_password, form),
+    };
+    const filtered = Object.fromEntries(Object.entries(next).filter(([, msg]) => Boolean(msg)));
+    setErrors(filtered);
+    return Object.keys(filtered).length === 0;
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
+    const updatedForm = { ...form, [name]: value };
+    setForm(updatedForm);
+
+    const fieldMsg = validateField(name, value, updatedForm);
+    setErrors((prev) => {
+      const next = { ...prev, [name]: fieldMsg };
+      if (name === 'password' && updatedForm.confirm_password) {
+        next.confirm_password = validateField(
+          'confirm_password',
+          updatedForm.confirm_password,
+          updatedForm
+        );
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError('');
-    if (!validate()) return;
+    if (!validateAll()) return;
 
     setSubmitting(true);
     try {
       await register({
-        full_name: form.full_name.trim(),
+        full_name: form.full_name.trim().replace(/\s+/g, ' '),
         email: form.email.trim().toLowerCase(),
         password: form.password,
         confirm_password: form.confirm_password,
@@ -68,8 +116,10 @@ export default function Register() {
       const fieldErrs = extractFieldErrors(err);
       if (Object.keys(fieldErrs).length > 0) {
         setErrors(fieldErrs);
+        setServerError('');
+      } else {
+        setServerError(extractApiError(err, 'Registration failed. Please review your details.'));
       }
-      setServerError(extractApiError(err, 'Registration failed. Please review your details.'));
     } finally {
       setSubmitting(false);
     }
@@ -95,7 +145,7 @@ export default function Register() {
           </Link>
 
           {serverError && (
-            <div className="mb-4 p-3 rounded-lg bg-[#F7EBE8] border border-[#E3BFB8] text-sm text-[#9E4737]">
+            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
               {serverError}
             </div>
           )}
@@ -115,11 +165,11 @@ export default function Register() {
                 placeholder="Jane Doe"
                 className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                   errors.full_name
-                    ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                    ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                     : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                 }`}
               />
-              {errors.full_name && <p className="mt-1 text-xs text-[#9E4737]">{errors.full_name}</p>}
+              {errors.full_name && <p className="mt-1 text-xs text-red-600">{errors.full_name}</p>}
             </div>
 
             <div>
@@ -136,11 +186,11 @@ export default function Register() {
                 placeholder="you@example.com"
                 className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                   errors.email
-                    ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                    ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                     : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                 }`}
               />
-              {errors.email && <p className="mt-1 text-xs text-[#9E4737]">{errors.email}</p>}
+              {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
             </div>
 
             <div>
@@ -158,7 +208,7 @@ export default function Register() {
                   placeholder="At least 8 characters"
                   className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                     errors.password
-                      ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                      ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                       : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                   }`}
                 />
@@ -171,7 +221,7 @@ export default function Register() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {errors.password && <p className="mt-1 text-xs text-[#9E4737]">{errors.password}</p>}
+              {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
             </div>
 
             <div>
@@ -192,7 +242,7 @@ export default function Register() {
                   placeholder="Repeat your password"
                   className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                     errors.confirm_password
-                      ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                      ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                       : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                   }`}
                 />
@@ -210,7 +260,7 @@ export default function Register() {
                 </button>
               </div>
               {errors.confirm_password && (
-                <p className="mt-1 text-xs text-[#9E4737]">{errors.confirm_password}</p>
+                <p className="mt-1 text-xs text-red-600">{errors.confirm_password}</p>
               )}
             </div>
 

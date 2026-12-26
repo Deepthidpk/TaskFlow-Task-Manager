@@ -82,11 +82,18 @@ class AuthenticationTests(APITestCase):
 
         patch_res = self.client.patch(
             self.profile_url,
-            {'full_name': 'Alice M. Johnson'},
+            {'full_name': 'Alice Marie Johnson'},
             format='json',
         )
         self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
-        self.assertEqual(patch_res.data['full_name'], 'Alice M. Johnson')
+        self.assertEqual(patch_res.data['full_name'], 'Alice Marie Johnson')
+
+        bad_patch_res = self.client.patch(
+            self.profile_url,
+            {'full_name': 'Alice@123'},
+            format='json',
+        )
+        self.assertEqual(bad_patch_res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_logout_blacklists_refresh_token(self):
         reg_res = self.client.post(self.register_url, self.user_payload, format='json')
