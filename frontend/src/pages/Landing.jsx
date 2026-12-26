@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import heroIllustration from '../assets/hero-illustration.jpg';
+import heroIllustration from '../assets/hero-illustration.png';
 
 const FEATURES = [
   {
@@ -61,9 +61,8 @@ function RevealOnScroll({ children, delay = 0, className = '' }) {
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-      } ${className}`}
+      className={`transition-all duration-700 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+        } ${className}`}
     >
       {children}
     </div>
@@ -190,11 +189,11 @@ export default function Landing() {
                         : 'transform 0.1s ease-out',
                   }}
                 >
-                  <div className="animate-float-slow rounded-3xl overflow-hidden border border-[#E4D8C8] shadow-card-hover bg-[#FFFDF9]">
+                  <div className="animate-float-slow">
                     <img
                       src={heroIllustration}
                       alt="TaskFlow checklist, pencil, plant, and clock illustration"
-                      className="w-full h-auto block object-cover"
+                      className="w-full h-auto block drop-shadow-[0_18px_28px_rgba(51,37,29,0.12)] select-none"
                     />
                   </div>
                 </div>
