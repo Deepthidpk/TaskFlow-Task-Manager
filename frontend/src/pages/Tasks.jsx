@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ListTodo, Plus, RotateCcw, Search } from 'lucide-react';
+import { LayoutGrid, List, ListTodo, Plus, RotateCcw, Search } from 'lucide-react';
 import { taskService } from '../services/taskService';
 import { extractApiError } from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -26,6 +26,7 @@ export default function Tasks() {
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [priorityFilter, setPriorityFilter] = useState('');
   const [ordering, setOrdering] = useState('-created_at');
+  const [viewMode, setViewMode] = useState('list');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -137,19 +138,19 @@ export default function Tasks() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#33251D]">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-tf-text">
             {statusFilter ? `${statusFilter} Tasks` : 'All Tasks'}
           </h1>
-          <p className="text-sm text-[#817366] mt-0.5">
+          <span className="text-xs font-medium text-tf-muted">
             {totalCount} {totalCount === 1 ? 'task' : 'tasks'}
-          </p>
+          </span>
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-xl transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" />
           Add Task
@@ -157,10 +158,10 @@ export default function Tasks() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="bg-[#FFFDF9] rounded-xl border border-[#E4D8C8] p-4 shadow-card">
+      <div className="bg-tf-card rounded-xl border border-tf-border p-3.5 shadow-card">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-          <div className="lg:col-span-5 relative">
-            <Search className="w-4 h-4 text-[#817366] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="lg:col-span-4 relative">
+            <Search className="w-4 h-4 text-tf-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
@@ -168,8 +169,8 @@ export default function Tasks() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search tasks by title..."
-              className="w-full h-10 pl-9 pr-3.5 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] placeholder:text-[#817366] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              placeholder="Search by task title..."
+              className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text placeholder:text-tf-muted focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
             />
           </div>
 
@@ -187,7 +188,7 @@ export default function Tasks() {
                   setSearchParams({});
                 }
               }}
-              className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              className="w-full h-9 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
             >
               <option value="">All Statuses</option>
               <option value="To Do">To Do</option>
@@ -204,7 +205,7 @@ export default function Tasks() {
                 setPriorityFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              className="w-full h-9 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
             >
               <option value="">All Priorities</option>
               <option value="Low">Low</option>
@@ -221,32 +222,53 @@ export default function Tasks() {
                 setOrdering(e.target.value);
                 setPage(1);
               }}
-              className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              className="w-full h-9 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
             >
               <option value="-created_at">Newest First</option>
               <option value="created_at">Oldest First</option>
-              <option value="due_date">Due Soonest</option>
-              <option value="-due_date">Due Latest</option>
+              <option value="due_date">Due Date (Soonest)</option>
+              <option value="-due_date">Due Date (Latest)</option>
             </select>
           </div>
 
-          <div className="lg:col-span-1 flex justify-end">
+          <div className="lg:col-span-2 flex items-center justify-end gap-2">
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-10 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-[#6F4E37] hover:text-[#33251D] bg-[#EAE0D2]/60 hover:bg-[#EAE0D2] rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 h-9 text-xs font-medium text-tf-text bg-tf-secondary hover:bg-tf-accent/60 rounded-lg transition-colors"
                 title="Clear all filters"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Clear
               </button>
             )}
+
+            <div className="inline-flex rounded-lg border border-tf-border p-0.5 bg-tf-bg">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-tf-card text-tf-brown-dark shadow-card' : 'text-tf-muted hover:text-tf-text'
+                  }`}
+                aria-label="List view"
+              >
+                <List className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-tf-card text-tf-brown-dark shadow-card' : 'text-tf-muted hover:text-tf-text'
+                  }`}
+                aria-label="Grid view"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Task List */}
+      {/* Task List / Grid */}
       {loading ? (
         <div className="space-y-3">
           <SkeletonTaskRow />
@@ -254,35 +276,35 @@ export default function Tasks() {
           <SkeletonTaskRow />
         </div>
       ) : error ? (
-        <div className="bg-[#FFFDF9] rounded-xl border border-[#E3BFB8] p-8 text-center">
-          <p className="text-sm font-medium text-[#9E4737]">{error}</p>
+        <div className="bg-tf-card rounded-xl border border-tf-terracotta-border p-8 text-center">
+          <p className="text-sm font-medium text-tf-terracotta">{error}</p>
           <button
             type="button"
             onClick={fetchTasks}
-            className="mt-4 px-4 py-2 text-sm font-medium text-[#FFFDF9] bg-[#493323] rounded-lg hover:bg-[#33251D]"
+            className="mt-4 px-4 py-2 text-sm font-semibold text-tf-card bg-tf-brown-dark rounded-lg hover:bg-tf-brown"
           >
             Retry
           </button>
         </div>
       ) : tasks.length === 0 ? (
-        <div className="bg-[#FFFDF9] rounded-2xl border border-dashed border-[#D6C2A8] p-12 text-center">
-          <div className="w-11 h-11 rounded-xl bg-[#EAE0D2] flex items-center justify-center mx-auto mb-3">
-            <ListTodo className="w-5 h-5 text-[#6F4E37]" />
+        <div className="bg-tf-card rounded-xl border border-dashed border-tf-accent p-12 text-center">
+          <div className="w-11 h-11 rounded-xl bg-tf-secondary flex items-center justify-center mx-auto mb-3.5">
+            <ListTodo className="w-5 h-5 text-tf-brown" />
           </div>
-          <h3 className="text-base font-semibold text-[#33251D]">
+          <h3 className="text-sm font-semibold text-tf-text">
             {hasActiveFilters ? 'No matching tasks found' : 'No tasks yet'}
           </h3>
-          <p className="mt-1 text-sm text-[#817366] max-w-sm mx-auto">
+          <p className="mt-1 text-xs text-tf-muted max-w-xs mx-auto">
             {hasActiveFilters
-              ? 'Try adjusting your search or clearing your filters.'
-              : 'Create your first task to get started.'}
+              ? 'Try adjusting your search or clearing active filters.'
+              : 'Add your first task to get started.'}
           </p>
-          <div className="mt-5 flex items-center justify-center">
+          <div className="mt-5">
             {hasActiveFilters ? (
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="px-4 py-2 text-sm font-medium text-[#33251D] bg-[#FFFDF9] border border-[#E4D8C8] rounded-lg hover:bg-[#F5F0E8]"
+                className="px-4 py-2 text-xs font-semibold text-tf-text bg-tf-bg border border-tf-border rounded-lg hover:bg-tf-secondary"
               >
                 Clear Filters
               </button>
@@ -290,7 +312,7 @@ export default function Tasks() {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#FFFDF9] bg-[#493323] rounded-lg hover:bg-[#33251D]"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-tf-card bg-tf-brown-dark rounded-lg hover:bg-tf-brown"
               >
                 <Plus className="w-4 h-4" />
                 Add Task
@@ -299,11 +321,18 @@ export default function Tasks() {
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div
+          className={
+            viewMode === 'grid'
+              ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5'
+              : 'space-y-2.5'
+          }
+        >
           {tasks.map((task) => (
             <TaskCard
               key={task.id}
               task={task}
+              viewMode={viewMode}
               onEdit={handleOpenEdit}
               onDelete={setDeleteTarget}
               onStatusChange={handleStatusChange}
@@ -320,16 +349,16 @@ export default function Tasks() {
             type="button"
             disabled={!hasPrev}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-4 py-2 text-sm font-medium text-[#33251D] bg-[#FFFDF9] border border-[#E4D8C8] rounded-lg hover:bg-[#EAE0D2]/50 disabled:opacity-40"
+            className="px-4 py-2 text-xs font-semibold text-tf-text bg-tf-card border border-tf-border rounded-lg hover:bg-tf-secondary disabled:opacity-40"
           >
             Previous
           </button>
-          <span className="text-xs font-medium text-[#817366]">Page {page}</span>
+          <span className="text-xs font-medium text-tf-muted">Page {page}</span>
           <button
             type="button"
             disabled={!hasNext}
             onClick={() => setPage((p) => p + 1)}
-            className="px-4 py-2 text-sm font-medium text-[#33251D] bg-[#FFFDF9] border border-[#E4D8C8] rounded-lg hover:bg-[#EAE0D2]/50 disabled:opacity-40"
+            className="px-4 py-2 text-xs font-semibold text-tf-text bg-tf-card border border-tf-border rounded-lg hover:bg-tf-secondary disabled:opacity-40"
           >
             Next
           </button>

@@ -1,6 +1,8 @@
 from io import BytesIO
+import re
 from PIL import Image
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework import status
@@ -120,3 +122,53 @@ class AuthenticationTests(APITestCase):
         )
         self.assertEqual(clear_res.status_code, status.HTTP_200_OK)
         self.assertIsNone(clear_res.data['profile_photo'])
+
+    def test_forgot_and_reset_password_flow(self):
+        User.objects.create_user(
+            email='reset@example.com',
+            full_name='Reset User',
+            password='OldPassword123!',
+        )
+
+        forgot_url = reverse('auth-forgot-password')
+        reset_url = reverse('auth-reset-password')
+
+        forgot_res = self.client.post(forgot_url, {'email': 'reset@example.com'}, format='json')
+        self.assertEqual(forgot_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        match = re.search(r'uid=([^&\s]+)&token=([^\s]+)', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        uid, token = match.group(1), match.group(2)
+
+        reset_res = self.client.post(
+            reset_url,
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'NewStrongPassword123!',
+                'confirm_password': 'NewStrongPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(reset_res.status_code, status.HTTP_200_OK)
+
+        # Login with new password succeeds
+        login_res = self.client.post(
+            self.login_url,
+            {'email': 'reset@example.com', 'password': 'NewStrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+
+        # Reusing the same reset token fails
+        reuse_res = self.client.post(
+            reset_url,
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'AnotherPassword123!',
+                'confirm_password': 'AnotherPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(reuse_res.status_code, status.HTTP_400_BAD_REQUEST)

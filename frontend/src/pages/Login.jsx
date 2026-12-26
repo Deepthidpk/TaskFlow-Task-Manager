@@ -156,12 +156,12 @@ export default function Login() {
                 Remember email
               </label>
 
-              <span
-                className="text-xs text-[#817366]"
-                title="Password reset via email is planned as a future enhancement."
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-[#6F4E37] hover:text-[#493323] transition-colors"
               >
-                Forgot password? (Coming soon)
-              </span>
+                Forgot password?
+              </Link>
             </div>
 
             <button

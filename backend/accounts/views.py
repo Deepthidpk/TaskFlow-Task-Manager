@@ -1,4 +1,8 @@
 from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -8,7 +12,14 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from .models import User
+from .serializers import (
+    ForgotPasswordSerializer,
+    LoginSerializer,
+    RegisterSerializer,
+    ResetPasswordSerializer,
+    UserSerializer,
+)
 
 
 def _set_auth_cookies(response, access_token, refresh_token=None):
@@ -175,3 +186,57 @@ class ProfileView(APIView):
             old_storage.delete(old_photo_name)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
+
+        payload = {
+            'message': 'If an account exists with this email, a password reset link has been sent.',
+        }
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_path = f'/reset-password?uid={uid}&token={token}'
+            reset_link = f"{settings.FRONTEND_URL.rstrip('/')}{reset_path}"
+
+            send_mail(
+                subject='Reset your TaskFlow password',
+                message=(
+                    f'Hello {user.full_name},\n\n'
+                    f'Use the link below to reset your TaskFlow password:\n{reset_link}\n\n'
+                    'If you did not request this, you can safely ignore this email.'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=True,
+            )
+
+            if settings.DEBUG:
+                payload['dev_reset_url'] = reset_path
+
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data['user']
+        user.set_password(serializer.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        return Response(
+            {'message': 'Password reset successful. You can now sign in.'},
+            status=status.HTTP_200_OK,
+        )

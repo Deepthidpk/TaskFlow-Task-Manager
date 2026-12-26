@@ -1,5 +1,13 @@
 from django.urls import path
-from .views import LoginView, LogoutView, ProfileView, RefreshView, RegisterView
+from .views import (
+    ForgotPasswordView,
+    LoginView,
+    LogoutView,
+    ProfileView,
+    RefreshView,
+    RegisterView,
+    ResetPasswordView,
+)
 
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='auth-register'),
@@ -7,4 +15,6 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='auth-logout'),
     path('refresh/', RefreshView.as_view(), name='auth-refresh'),
     path('profile/', ProfileView.as_view(), name='auth-profile'),
+    path('forgot-password/', ForgotPasswordView.as_view(), name='auth-forgot-password'),
+    path('reset-password/', ResetPasswordView.as_view(), name='auth-reset-password'),
 ]

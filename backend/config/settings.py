@@ -93,7 +93,7 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS Configuration
+# CORS & Cookies
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')
@@ -104,6 +104,14 @@ if DEBUG:
         r'^http://(localhost|127\.0\.0\.1):\d+$',
     ]
 CORS_ALLOW_CREDENTIALS = True
+
+# Email & Frontend URL for password reset
+EMAIL_BACKEND = os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.console.EmailBackend',
+)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@taskflow.local')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
 
 # Cookie settings for JWT
 COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'False').lower() == 'true'

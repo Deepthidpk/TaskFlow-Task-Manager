@@ -1,6 +1,9 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from .models import User
 
@@ -86,6 +89,46 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError('Invalid email address or password.')
         if not user.is_active:
             raise serializers.ValidationError('This account has been deactivated.')
+
+        attrs['user'] = user
+        return attrs
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    uid = serializers.CharField(required=True)
+    token = serializers.CharField(required=True)
+    new_password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+    confirm_password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+
+    def validate(self, attrs):
+        uid = attrs.get('uid', '')
+        token = attrs.get('token', '')
+        new_password = attrs.get('new_password', '')
+        confirm_password = attrs.get('confirm_password', '')
+
+        if new_password != confirm_password:
+            raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            raise serializers.ValidationError({'detail': 'Invalid or expired password reset link.'})
+
+        if not default_token_generator.check_token(user, token):
+            raise serializers.ValidationError({'detail': 'Invalid or expired password reset link.'})
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
 
         attrs['user'] = user
         return attrs
