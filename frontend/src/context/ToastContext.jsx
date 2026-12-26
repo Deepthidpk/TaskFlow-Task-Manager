@@ -24,15 +24,15 @@ export function ToastProvider({ children }) {
   );
 
   const iconMap = {
-    success: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />,
-    error: <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />,
-    info: <Info className="w-5 h-5 text-indigo-600 shrink-0" />,
+    success: <CheckCircle2 className="w-4 h-4 text-tf-sage shrink-0" />,
+    error: <AlertCircle className="w-4 h-4 text-tf-terracotta shrink-0" />,
+    info: <Info className="w-4 h-4 text-tf-brown shrink-0" />,
   };
 
   const styleMap = {
-    success: 'border-emerald-200 bg-white text-slate-800',
-    error: 'border-rose-200 bg-white text-slate-800',
-    info: 'border-indigo-200 bg-white text-slate-800',
+    success: 'border-tf-sage-border bg-tf-card text-tf-text',
+    error: 'border-tf-terracotta-border bg-tf-card text-tf-text',
+    info: 'border-tf-border bg-tf-card text-tf-text',
   };
 
   return (
@@ -40,19 +40,19 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg transition-all duration-200 ${styleMap[toast.type] || styleMap.info}`}
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-card-hover transition-all duration-200 ${styleMap[toast.type] || styleMap.info}`}
           >
             {iconMap[toast.type] || iconMap.info}
             <p className="text-sm font-medium flex-1 leading-snug">{toast.message}</p>
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-tf-muted hover:text-tf-text transition-colors"
               aria-label="Dismiss notification"
             >
               <X className="w-4 h-4" />

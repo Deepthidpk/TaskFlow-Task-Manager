@@ -15,38 +15,38 @@ export default function ConfirmationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-tf-brown-dark/35 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5 text-rose-600" />
+      <div className="bg-tf-card rounded-2xl border border-tf-border shadow-card-hover max-w-md w-full p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="w-9 h-9 rounded-full bg-tf-terracotta-bg border border-tf-terracotta-border flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-4 h-4 text-tf-terracotta" />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+              <h3 className="text-base font-semibold text-tf-text">{title}</h3>
               <button
                 type="button"
                 onClick={onCancel}
                 disabled={loading}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="text-tf-muted hover:text-tf-text transition-colors"
                 aria-label="Close modal"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">{message}</p>
+            <p className="mt-2 text-sm text-tf-muted leading-relaxed">{message}</p>
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-tf-text bg-tf-bg border border-tf-border rounded-lg hover:bg-tf-secondary transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -54,9 +54,9 @@ export default function ConfirmationModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition-colors disabled:opacity-60 shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-tf-card bg-tf-terracotta hover:opacity-90 rounded-lg transition-opacity disabled:opacity-60"
           >
-            {loading && <LoadingSpinner size="sm" className="border-white border-t-transparent" />}
+            {loading && <LoadingSpinner size="sm" className="border-tf-card border-t-transparent" />}
             {confirmLabel}
           </button>
         </div>

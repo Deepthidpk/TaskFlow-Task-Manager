@@ -7,7 +7,6 @@ import {
   ListTodo,
   LogOut,
   Settings,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -71,37 +70,34 @@ export default function Sidebar({ isOpen, onClose }) {
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-30 bg-tf-brown-dark/30 backdrop-blur-[1px] lg:hidden"
           onClick={onClose}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-tf-secondary/70 border-r border-tf-border flex flex-col transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0 bg-tf-secondary' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-tf-border">
           <Link to="/dashboard" className="flex items-center gap-2.5" onClick={onClose}>
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-xs">
-              <Sparkles className="w-4 h-4 text-white" />
+            <div className="w-7 h-7 rounded-lg bg-tf-brown-dark flex items-center justify-center">
+              <span className="text-xs font-bold tracking-tight text-tf-card">TF</span>
             </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">TaskFlow</span>
+            <span className="text-base font-bold tracking-tight text-tf-text">TaskFlow</span>
           </Link>
           <button
             type="button"
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            className="lg:hidden p-1.5 rounded-lg text-tf-muted hover:text-tf-text hover:bg-tf-accent/40"
             aria-label="Close sidebar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Workspace
-          </p>
+        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -111,25 +107,29 @@ export default function Sidebar({ isOpen, onClose }) {
                 onClick={onClose}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   item.active
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-tf-brown-dark text-tf-card shadow-card'
+                    : 'text-tf-text/80 hover:bg-tf-accent/40 hover:text-tf-text'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${item.active ? 'text-indigo-600' : 'text-slate-400'}`} />
-                {item.label}
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    item.active ? 'text-tf-accent' : 'text-tf-brown-soft'
+                  }`}
+                />
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-100">
+        <div className="p-3 border-t border-tf-border">
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-tf-muted hover:bg-tf-terracotta-bg hover:text-tf-terracotta transition-colors"
           >
-            <LogOut className="w-4 h-4" />
-            Logout
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>

@@ -88,36 +88,36 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-tf-brown-dark/35 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {isEditing ? 'Edit Task' : 'Create New Task'}
+      <div className="bg-tf-card rounded-2xl border border-tf-border shadow-card-hover max-w-md w-full overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-tf-border">
+          <h2 className="text-base font-semibold text-tf-text">
+            {isEditing ? 'Edit Task' : 'Add Task'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="text-slate-400 hover:text-slate-600 transition-colors"
+            className="p-1 rounded-lg text-tf-muted hover:text-tf-text hover:bg-tf-secondary transition-colors"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {serverError && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">
+            <div className="p-3 rounded-lg bg-tf-terracotta-bg border border-tf-terracotta-border text-sm text-tf-terracotta">
               {serverError}
             </div>
           )}
 
           <div>
-            <label htmlFor="task-title" className="block text-sm font-medium text-slate-700 mb-1.5">
-              Title <span className="text-rose-500">*</span>
+            <label htmlFor="task-title" className="block text-xs font-medium text-tf-text mb-1.5">
+              Task Title <span className="text-tf-terracotta">*</span>
             </label>
             <input
               id="task-title"
@@ -125,18 +125,18 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
               type="text"
               value={form.title}
               onChange={handleChange}
-              placeholder="e.g., Finalize quarterly roadmap"
-              className={`w-full px-3.5 py-2.5 text-sm rounded-lg border bg-white focus:outline-none focus:ring-2 transition-colors ${
+              placeholder="e.g., Review quarterly deliverables"
+              className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-tf-bg text-tf-text placeholder:text-tf-muted focus:bg-tf-card focus:outline-none focus:ring-2 transition-colors ${
                 errors.title
-                  ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
-                  : 'border-slate-300 focus:ring-indigo-500/20 focus:border-indigo-500'
+                  ? 'border-tf-terracotta focus:ring-tf-terracotta/15'
+                  : 'border-tf-border focus:ring-tf-brown/15 focus:border-tf-brown'
               }`}
             />
-            {errors.title && <p className="mt-1 text-xs text-rose-600">{errors.title}</p>}
+            {errors.title && <p className="mt-1 text-xs text-tf-terracotta">{errors.title}</p>}
           </div>
 
           <div>
-            <label htmlFor="task-description" className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label htmlFor="task-description" className="block text-xs font-medium text-tf-text mb-1.5">
               Description
             </label>
             <textarea
@@ -145,14 +145,14 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
               rows={3}
               value={form.description}
               onChange={handleChange}
-              placeholder="Add helpful context or acceptance criteria..."
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors resize-none"
+              placeholder="Optional notes..."
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text placeholder:text-tf-muted focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown transition-colors resize-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="task-due-date" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="task-due-date" className="block text-xs font-medium text-tf-text mb-1.5">
                 Due Date
               </label>
               <input
@@ -161,12 +161,12 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
                 type="date"
                 value={form.due_date}
                 onChange={handleChange}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown transition-colors"
               />
             </div>
 
             <div>
-              <label htmlFor="task-priority" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="task-priority" className="block text-xs font-medium text-tf-text mb-1.5">
                 Priority
               </label>
               <select
@@ -174,7 +174,7 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
                 name="priority"
                 value={form.priority}
                 onChange={handleChange}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown transition-colors"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
@@ -183,7 +183,7 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
             </div>
 
             <div>
-              <label htmlFor="task-status" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="task-status" className="block text-xs font-medium text-tf-text mb-1.5">
                 Status
               </label>
               <select
@@ -191,7 +191,7 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown transition-colors"
               >
                 <option value="To Do">To Do</option>
                 <option value="In Progress">In Progress</option>
@@ -200,22 +200,22 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
             </div>
           </div>
 
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-tf-border">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-tf-text bg-tf-bg border border-tf-border rounded-lg hover:bg-tf-secondary transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-60 shadow-xs"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors disabled:opacity-60"
             >
-              {submitting && <LoadingSpinner size="sm" className="border-white border-t-transparent" />}
-              {isEditing ? 'Save Changes' : 'Create Task'}
+              {submitting && <LoadingSpinner size="sm" className="border-tf-card border-t-transparent" />}
+              {isEditing ? 'Save Changes' : 'Add Task'}
             </button>
           </div>
         </form>
