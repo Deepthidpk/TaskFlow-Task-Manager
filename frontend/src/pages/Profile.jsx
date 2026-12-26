@@ -130,88 +130,91 @@ export default function Profile() {
         onSubmit={handleSave}
         className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card overflow-hidden"
       >
-        {/* Profile Header */}
-        <div className="p-6 sm:p-8 flex flex-col items-center text-center border-b border-[#E4D8C8]">
-          <div className="relative">
-            <div className="w-36 h-36 rounded-full bg-[#493323] text-[#FFFDF9] text-3xl font-semibold flex items-center justify-center overflow-hidden border-4 border-[#EAE0D2] shadow-card">
-              {displayedPhoto ? (
-                <img
-                  src={displayedPhoto}
-                  alt={user?.full_name || 'Profile'}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{initials}</span>
-              )}
-            </div>
+        <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-start gap-8">
+          {/* Left: Profile Photo */}
+          <div className="flex justify-center md:justify-start shrink-0">
+            <div className="relative">
+              <div className="w-36 h-36 rounded-full bg-[#493323] text-[#FFFDF9] text-3xl font-semibold flex items-center justify-center overflow-hidden border-4 border-[#EAE0D2] shadow-card">
+                {displayedPhoto ? (
+                  <img
+                    src={displayedPhoto}
+                    alt={user?.full_name || 'Profile'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{initials}</span>
+                )}
+              </div>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={handlePhotoChange}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-[#493323] hover:bg-[#33251D] text-[#FFFDF9] border-2 border-[#FFFDF9] flex items-center justify-center shadow-card transition-colors"
-              title="Edit profile photo"
-              aria-label="Edit profile photo"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handlePhotoChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-[#493323] hover:bg-[#33251D] text-[#FFFDF9] border-2 border-[#FFFDF9] flex items-center justify-center shadow-card transition-colors"
+                title="Edit profile photo"
+                aria-label="Edit profile photo"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <h2 className="mt-4 text-lg font-bold text-[#33251D]">{user?.full_name}</h2>
-          <p className="text-sm text-[#817366]">{user?.email}</p>
-
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] text-[#6F4E37] border border-[#E4D8C8]">
-              <Calendar className="w-3.5 h-3.5" />
-              Joined {joinedDate}
-            </span>
-          </div>
-        </div>
-
-        {/* Form Fields */}
-        <div className="p-6 sm:p-8 space-y-5">
-          {error && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-600">
-              {error}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label htmlFor="profile-name" className="block text-sm font-medium text-[#33251D] mb-1.5">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="profile-name"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
-                />
+          {/* Right: Name, Email & Form Fields */}
+          <div className="flex-1 min-w-0 space-y-5">
+            <div className="text-center md:text-left pb-4 border-b border-[#E4D8C8]">
+              <h2 className="text-xl font-bold text-[#33251D] truncate">{user?.full_name}</h2>
+              <p className="text-sm text-[#817366] truncate mt-0.5">{user?.email}</p>
+              <div className="mt-2.5 flex justify-center md:justify-start">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] text-[#6F4E37] border border-[#E4D8C8]">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Joined {joinedDate}
+                </span>
               </div>
             </div>
 
-            <div>
-              <label htmlFor="profile-email" className="block text-sm font-medium text-[#33251D] mb-1.5">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="profile-email"
-                  type="email"
-                  value={user?.email || ''}
-                  disabled
-                  className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#EAE0D2]/50 text-[#817366] cursor-not-allowed"
-                />
+            {error && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-600">
+                {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="profile-name" className="block text-sm font-medium text-[#33251D] mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="profile-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="profile-email" className="block text-sm font-medium text-[#33251D] mb-1.5">
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="profile-email"
+                    type="email"
+                    value={user?.email || ''}
+                    disabled
+                    className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#EAE0D2]/50 text-[#817366] cursor-not-allowed"
+                  />
+                </div>
               </div>
             </div>
           </div>
