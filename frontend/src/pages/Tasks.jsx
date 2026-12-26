@@ -135,7 +135,7 @@ export default function Tasks() {
   const hasActiveFilters = Boolean(search || statusFilter || priorityFilter || ordering !== '-created_at');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-baseline gap-3">
@@ -150,7 +150,7 @@ export default function Tasks() {
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg shadow-card transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
           Add Task

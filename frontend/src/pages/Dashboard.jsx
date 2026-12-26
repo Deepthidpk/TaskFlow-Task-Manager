@@ -114,20 +114,20 @@ export default function Dashboard() {
   const firstName = user?.full_name?.split(' ')[0] || 'there';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* A. Dashboard Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-tf-text">
             {getGreeting()}, {firstName}
           </h1>
-          <p className="text-sm text-tf-muted mt-0.5">{todayLabel}</p>
+          <p className="text-sm text-tf-muted mt-1">{todayLabel}</p>
         </div>
 
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg shadow-card transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
           Add Task
@@ -135,7 +135,7 @@ export default function Dashboard() {
       </div>
 
       {/* B. Statistics (4 essential cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard title="Total Tasks" value={total} icon={ListTodo} tone="brown" />
         <StatCard title="To Do" value={todo} icon={Circle} tone="muted" />
         <StatCard title="In Progress" value={inProgress} icon={Clock} tone="amber" />
@@ -143,8 +143,8 @@ export default function Dashboard() {
       </div>
 
       {/* C. Task Overview */}
-      <div className="bg-tf-card rounded-xl border border-tf-border p-5 shadow-card">
-        <div className="flex items-center justify-between mb-2.5">
+      <div className="bg-tf-card rounded-xl border border-tf-border p-6 shadow-card">
+        <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-tf-text">Task Completion Progress</h2>
           <span className="text-sm font-semibold text-tf-brown">{completionPct}%</span>
         </div>
@@ -154,15 +154,15 @@ export default function Dashboard() {
             style={{ width: `${completionPct}%` }}
           />
         </div>
-        <p className="mt-2.5 text-xs text-tf-muted">
+        <p className="mt-3 text-xs text-tf-muted">
           {completed} of {total} {total === 1 ? 'task' : 'tasks'} completed
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Tasks */}
-        <div className="bg-tf-card rounded-xl border border-tf-border p-5 shadow-card flex flex-col">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-tf-card rounded-xl border border-tf-border p-6 shadow-card flex flex-col">
+          <div className="flex items-center justify-between mb-5">
             <h2 className="text-sm font-semibold text-tf-text">Recent Tasks</h2>
             <Link
               to="/tasks"
@@ -176,7 +176,7 @@ export default function Dashboard() {
               {stats.recent_tasks.map((task) => (
                 <li
                   key={task.id}
-                  className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
                   <span className="text-sm font-medium text-tf-text truncate">{task.title}</span>
                   <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-tf-bg border border-tf-border text-tf-muted shrink-0">
@@ -186,13 +186,13 @@ export default function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-tf-muted py-6 text-center">No tasks created yet.</p>
+            <p className="text-sm text-tf-muted py-8 text-center">No tasks created yet.</p>
           )}
         </div>
 
         {/* Upcoming Deadlines */}
-        <div className="bg-tf-card rounded-xl border border-tf-border p-5 shadow-card flex flex-col">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-tf-card rounded-xl border border-tf-border p-6 shadow-card flex flex-col">
+          <div className="flex items-center justify-between mb-5">
             <h2 className="text-sm font-semibold text-tf-text">Upcoming Deadlines</h2>
             <Calendar className="w-4 h-4 text-tf-brown-soft" />
           </div>
@@ -201,7 +201,7 @@ export default function Dashboard() {
               {stats.upcoming_tasks.map((task) => (
                 <li
                   key={task.id}
-                  className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
                   <span className="text-sm font-medium text-tf-text truncate">{task.title}</span>
                   <span className="text-xs font-medium text-tf-brown shrink-0">
@@ -211,7 +211,7 @@ export default function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-tf-muted py-6 text-center">No upcoming deadlines.</p>
+            <p className="text-sm text-tf-muted py-8 text-center">No upcoming deadlines.</p>
           )}
         </div>
       </div>
