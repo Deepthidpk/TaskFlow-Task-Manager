@@ -1,9 +1,15 @@
 import { Calendar, Edit3, Trash2 } from 'lucide-react';
 
 const PRIORITY_STYLES = {
-  Low: 'bg-tf-sage-bg text-tf-sage border-tf-sage-border',
-  Medium: 'bg-tf-amber-bg text-tf-amber border-tf-amber-border',
-  High: 'bg-tf-terracotta-bg text-tf-terracotta border-tf-terracotta-border',
+  Low: 'bg-[#F5F0E8] text-[#817366] border-[#E4D8C8]',
+  Medium: 'bg-[#F7EFE1] text-[#946828] border-[#E5D0AD]',
+  High: 'bg-[#F7EBE8] text-[#9E4737] border-[#E3BFB8]',
+};
+
+const STATUS_STYLES = {
+  'To Do': 'bg-[#EAE0D2]/70 text-[#6F4E37] border-[#D6C2A8]',
+  'In Progress': 'bg-[#F7EFE1] text-[#946828] border-[#E5D0AD]',
+  Done: 'bg-[#EEF3EE] text-[#4D6B53] border-[#C7D6C9]',
 };
 
 function formatDate(dateStr) {
@@ -21,90 +27,92 @@ export default function TaskCard({
   onDelete,
   onStatusChange,
   updatingStatus = false,
-  viewMode = 'list',
 }) {
   const isDone = task.status === 'Done';
 
   return (
     <div
-      className={`bg-tf-card rounded-xl border px-5 py-4 shadow-card hover:shadow-card-hover transition-all duration-150 ${
-        task.is_overdue ? 'border-tf-terracotta-border' : 'border-tf-border hover:border-tf-accent'
+      className={`bg-[#FFFDF9] rounded-xl border px-5 py-4 transition-colors duration-150 hover:bg-[#FAF6EF] ${
+        task.is_overdue ? 'border-[#E3BFB8]' : 'border-[#E4D8C8]'
       }`}
     >
-      <div
-        className={`flex ${
-          viewMode === 'grid'
-            ? 'flex-col gap-3.5'
-            : 'flex-col sm:flex-row sm:items-center sm:justify-between gap-3'
-        }`}
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <h3
               className={`text-sm font-semibold truncate ${
-                isDone ? 'line-through text-tf-muted' : 'text-tf-text'
+                isDone ? 'line-through text-[#817366]' : 'text-[#33251D]'
               }`}
             >
               {task.title}
             </h3>
             {task.is_overdue && (
-              <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-tf-terracotta-bg text-tf-terracotta border border-tf-terracotta-border">
+              <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F7EBE8] text-[#9E4737] border border-[#E3BFB8]">
                 Overdue
               </span>
             )}
           </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                PRIORITY_STYLES[task.priority] || PRIORITY_STYLES.Medium
+              }`}
+            >
+              {task.priority}
+            </span>
+
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                STATUS_STYLES[task.status] || STATUS_STYLES['To Do']
+              }`}
+            >
+              {task.status}
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs ${
+                task.is_overdue ? 'text-[#9E4737] font-medium' : 'text-[#817366]'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              {formatDate(task.due_date)}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <span
-            className={`inline-flex items-center gap-1.5 text-xs ${
-              task.is_overdue ? 'text-tf-terracotta font-medium' : 'text-tf-muted'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            {formatDate(task.due_date)}
-          </span>
-
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-              PRIORITY_STYLES[task.priority] || PRIORITY_STYLES.Medium
-            }`}
-          >
-            {task.priority}
-          </span>
-
+        <div className="flex items-center gap-1.5 shrink-0">
           <select
             aria-label={`Change status for ${task.title}`}
             value={task.status}
             disabled={updatingStatus}
             onChange={(e) => onStatusChange(task, e.target.value)}
-            className="text-xs font-medium rounded-lg border border-tf-border bg-tf-bg hover:bg-tf-secondary/60 text-tf-text px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown transition-colors disabled:opacity-50 cursor-pointer"
+            className="h-8 text-xs font-medium rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] hover:bg-[#FFFDF9] text-[#33251D] px-2.5 focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855] transition-colors disabled:opacity-50 cursor-pointer"
           >
             <option value="To Do">To Do</option>
             <option value="In Progress">In Progress</option>
             <option value="Done">Done</option>
           </select>
 
-          <div className="flex items-center gap-1 pl-1 border-l border-tf-border">
-            <button
-              type="button"
-              onClick={() => onEdit(task)}
-              className="p-1.5 rounded-lg text-tf-muted hover:text-tf-brown-dark hover:bg-tf-secondary transition-colors"
-              title="Edit task"
-              aria-label={`Edit ${task.title}`}
-            >
-              <Edit3 className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(task)}
-              className="p-1.5 rounded-lg text-tf-muted hover:text-tf-terracotta hover:bg-tf-terracotta-bg transition-colors"
-              title="Delete task"
-              aria-label={`Delete ${task.title}`}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onEdit(task)}
+            className="p-2 rounded-lg text-[#817366] hover:text-[#493323] hover:bg-[#EAE0D2]/60 transition-colors"
+            title="Edit task"
+            aria-label={`Edit ${task.title}`}
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDelete(task)}
+            className="p-2 rounded-lg text-[#817366] hover:text-[#9E4737] hover:bg-[#F7EBE8] transition-colors"
+            title="Delete task"
+            aria-label={`Delete ${task.title}`}
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>

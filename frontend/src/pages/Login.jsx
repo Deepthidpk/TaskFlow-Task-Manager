@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractApiError } from '../services/api';
@@ -76,32 +76,30 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-tf-bg flex flex-col justify-center py-12 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#F5F0E8] flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2.5 mb-7">
-          <div className="w-8 h-8 rounded-lg bg-tf-brown-dark flex items-center justify-center">
-            <span className="text-xs font-bold tracking-tight text-tf-card">TF</span>
+          <div className="w-9 h-9 rounded-xl bg-[#493323] flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-[#FFFDF9]" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-tf-text">TaskFlow</span>
+          <span className="text-xl font-bold tracking-tight text-[#33251D]">TaskFlow</span>
         </Link>
 
-        <div className="bg-tf-card rounded-2xl border border-tf-border shadow-card p-7 sm:p-8">
+        <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card p-6 sm:p-8">
           <div className="mb-6">
-            <h1 className="text-xl font-bold text-tf-text">Welcome back</h1>
-            <p className="mt-1 text-sm text-tf-muted">
-              Sign in to continue to your workspace.
-            </p>
+            <h1 className="text-xl font-bold text-[#33251D]">Sign in to TaskFlow</h1>
+            <p className="mt-1 text-sm text-[#817366]">Enter your credentials to continue.</p>
           </div>
 
           {serverError && (
-            <div className="mb-4 p-3 rounded-lg bg-tf-terracotta-bg border border-tf-terracotta-border text-sm text-tf-terracotta">
+            <div className="mb-4 p-3 rounded-lg bg-[#F7EBE8] border border-[#E3BFB8] text-sm text-[#9E4737]">
               {serverError}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="email" className="block text-xs font-medium text-tf-text mb-1.5">
+              <label htmlFor="email" className="block text-sm font-medium text-[#33251D] mb-1.5">
                 Email Address
               </label>
               <input
@@ -111,18 +109,18 @@ export default function Login() {
                 autoComplete="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="jane@example.com"
-                className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-tf-bg text-tf-text placeholder:text-tf-muted focus:bg-tf-card focus:outline-none focus:ring-2 transition-colors ${
+                placeholder="you@example.com"
+                className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#817366] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                   errors.email
-                    ? 'border-tf-terracotta focus:ring-tf-terracotta/15'
-                    : 'border-tf-border focus:ring-tf-brown/15 focus:border-tf-brown'
+                    ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                    : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                 }`}
               />
-              {errors.email && <p className="mt-1 text-xs text-tf-terracotta">{errors.email}</p>}
+              {errors.email && <p className="mt-1 text-xs text-[#9E4737]">{errors.email}</p>}
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-medium text-tf-text mb-1.5">
+              <label htmlFor="password" className="block text-sm font-medium text-[#33251D] mb-1.5">
                 Password
               </label>
               <div className="relative">
@@ -134,56 +132,56 @@ export default function Login() {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-tf-bg text-tf-text placeholder:text-tf-muted focus:bg-tf-card focus:outline-none focus:ring-2 transition-colors ${
+                  className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#817366] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                     errors.password
-                      ? 'border-tf-terracotta focus:ring-tf-terracotta/15'
-                      : 'border-tf-border focus:ring-tf-brown/15 focus:border-tf-brown'
+                      ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
+                      : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-tf-muted hover:text-tf-text"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#817366] hover:text-[#33251D]"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {errors.password && <p className="mt-1 text-xs text-tf-terracotta">{errors.password}</p>}
+              {errors.password && <p className="mt-1 text-xs text-[#9E4737]">{errors.password}</p>}
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <label className="inline-flex items-center gap-2 text-xs text-tf-muted cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#817366] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-tf-border text-tf-brown focus:ring-tf-brown"
+                  className="rounded border-[#D6C2A8] text-[#493323] focus:ring-[#6F4E37]"
                 />
                 Remember email
               </label>
 
               <span
-                className="text-xs text-tf-muted"
-                title="Password reset is planned as a future enhancement."
+                className="text-xs text-[#817366]"
+                title="Password reset via email is planned as a future enhancement."
               >
-                Forgot password? (Soon)
+                Forgot password? (Coming soon)
               </span>
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-10 mt-2 inline-flex items-center justify-center gap-2 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors disabled:opacity-60"
+              className="w-full h-10 mt-2 inline-flex items-center justify-center gap-2 px-4 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors disabled:opacity-60"
             >
-              {submitting && <LoadingSpinner size="sm" className="border-tf-card border-t-transparent" />}
+              {submitting && <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />}
               Sign In
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-tf-muted">
+          <p className="mt-6 text-center text-sm text-[#817366]">
             Don&apos;t have an account?{' '}
-            <Link to="/register" className="font-semibold text-tf-brown hover:text-tf-brown-dark">
+            <Link to="/register" className="font-semibold text-[#6F4E37] hover:text-[#493323]">
               Create one
             </Link>
           </p>

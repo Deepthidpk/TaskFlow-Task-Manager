@@ -4,26 +4,38 @@ export default {
   theme: {
     extend: {
       colors: {
-        tf: {
-          bg: '#F5F0E8',
-          secondary: '#EAE0D2',
-          card: '#FFFDF9',
-          brown: '#6F4E37',
-          'brown-dark': '#493323',
-          'brown-soft': '#A07855',
-          accent: '#D6C2A8',
-          border: '#E4D8C8',
-          text: '#33251D',
-          muted: '#817366',
-          sage: '#4B6B50',
-          'sage-bg': '#EEF3EE',
-          'sage-border': '#C7D6C8',
-          amber: '#8C5E2A',
-          'amber-bg': '#F9F2E7',
-          'amber-border': '#E6D3B8',
-          terracotta: '#9A463B',
-          'terracotta-bg': '#FBF0EE',
-          'terracotta-border': '#E7C8C3',
+        sand: {
+          50: '#FFFDF9',
+          100: '#F5F0E8',
+          200: '#EAE0D2',
+          300: '#E4D8C8',
+          400: '#D6C2A8',
+        },
+        espresso: {
+          500: '#A07855',
+          600: '#6F4E37',
+          700: '#5C3F2B',
+          800: '#493323',
+          900: '#33251D',
+        },
+        taupe: {
+          500: '#817366',
+          600: '#6B5E52',
+        },
+        sage: {
+          50: '#EEF3EE',
+          200: '#C7D6C9',
+          700: '#4D6B53',
+        },
+        ochre: {
+          50: '#F7EFE1',
+          200: '#E5D0AD',
+          700: '#946828',
+        },
+        terracotta: {
+          50: '#F7EBE8',
+          200: '#E3BFB8',
+          700: '#9E4737',
         },
       },
       fontFamily: {

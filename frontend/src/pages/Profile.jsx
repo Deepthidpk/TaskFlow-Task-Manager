@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Mail, User } from 'lucide-react';
+import { Calendar, LogOut, Mail, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { authService } from '../services/authService';
@@ -54,83 +54,103 @@ export default function Profile() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-tf-text">Settings</h1>
-        <p className="text-sm text-tf-muted mt-0.5">
-          Manage your profile details and account session.
+        <h1 className="text-2xl font-bold tracking-tight text-[#33251D]">Settings</h1>
+        <p className="text-sm text-[#817366] mt-0.5">
+          Manage your profile information and account session.
         </p>
       </div>
 
-      <div className="bg-tf-card rounded-xl border border-tf-border p-6 shadow-card">
-        <h2 className="text-sm font-semibold text-tf-text mb-4">Profile Information</h2>
+      {/* Profile Update Form */}
+      <div className="bg-[#FFFDF9] rounded-xl border border-[#E4D8C8] p-6 shadow-card">
+        <h2 className="text-sm font-semibold text-[#33251D] mb-4">Personal Information</h2>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-tf-terracotta-bg border border-tf-terracotta-border text-sm text-tf-terracotta">
+          <div className="mb-4 p-3 rounded-lg bg-[#F7EBE8] border border-[#E3BFB8] text-sm text-[#9E4737]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label htmlFor="profile-name" className="block text-xs font-medium text-tf-text mb-1.5">
+            <label htmlFor="profile-name" className="block text-sm font-medium text-[#33251D] mb-1.5">
               Full Name
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-tf-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="profile-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
+                className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="profile-email" className="block text-xs font-medium text-tf-text mb-1.5">
+            <label htmlFor="profile-email" className="block text-sm font-medium text-[#33251D] mb-1.5">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-tf-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[#817366] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="profile-email"
                 type="email"
                 value={user?.email || ''}
                 disabled
-                className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-tf-border bg-tf-secondary/50 text-tf-muted cursor-not-allowed"
+                className="w-full h-10 pl-10 pr-4 text-sm rounded-lg border border-[#E4D8C8] bg-[#EAE0D2]/50 text-[#817366] cursor-not-allowed"
               />
             </div>
-          </div>
-
-          <div className="pt-1 flex items-center justify-between text-xs text-tf-muted">
-            <span>Member since {joinedDate}</span>
-            <span>Status: {user?.is_active ? 'Active' : 'Inactive'}</span>
           </div>
 
           <div className="pt-2">
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-tf-card bg-tf-brown-dark hover:bg-tf-brown rounded-lg transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors disabled:opacity-60"
             >
-              {saving && <LoadingSpinner size="sm" className="border-tf-card border-t-transparent" />}
+              {saving && <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />}
               Save Changes
             </button>
           </div>
         </form>
       </div>
 
-      <div className="bg-tf-card rounded-xl border border-tf-border p-6 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Account Details */}
+      <div className="bg-[#FFFDF9] rounded-xl border border-[#E4D8C8] p-6 shadow-card">
+        <h2 className="text-sm font-semibold text-[#33251D] mb-4">Account Details</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div className="p-4 rounded-xl bg-[#F5F0E8] border border-[#E4D8C8] flex items-center gap-3">
+            <Calendar className="w-4 h-4 text-[#6F4E37] shrink-0" />
+            <div>
+              <p className="text-xs text-[#817366]">Member Since</p>
+              <p className="font-semibold text-[#33251D]">{joinedDate}</p>
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-[#F5F0E8] border border-[#E4D8C8] flex items-center gap-3">
+            <ShieldCheck className="w-4 h-4 text-[#4D6B53] shrink-0" />
+            <div>
+              <p className="text-xs text-[#817366]">Account Status</p>
+              <p className="font-semibold text-[#4D6B53]">
+                {user?.is_active ? 'Active' : 'Inactive'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Session / Logout */}
+      <div className="bg-[#FFFDF9] rounded-xl border border-[#E4D8C8] p-6 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-sm font-semibold text-tf-text">Session</h2>
-          <p className="text-xs text-tf-muted mt-0.5">
-            Sign out of your current authenticated session.
+          <h2 className="text-sm font-semibold text-[#33251D]">Sign Out</h2>
+          <p className="text-xs text-[#817366] mt-0.5">
+            End your current authenticated session.
           </p>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-tf-terracotta bg-tf-terracotta-bg hover:opacity-90 border border-tf-terracotta-border rounded-lg transition-opacity"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-[#9E4737] bg-[#F7EBE8] hover:bg-[#E3BFB8]/40 border border-[#E3BFB8] rounded-lg transition-colors"
         >
           <LogOut className="w-4 h-4" />
           Logout
