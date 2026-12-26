@@ -78,18 +78,13 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-[#F5F0E8] flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <Link to="/" className="flex items-center justify-center gap-2.5 mb-7">
-          <div className="w-9 h-9 rounded-xl bg-[#493323] flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-[#FFFDF9]" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-[#33251D]">TaskFlow</span>
-        </Link>
-
         <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card p-6 sm:p-8">
-          <div className="mb-6">
-            <h1 className="text-xl font-bold text-[#33251D]">Sign in to TaskFlow</h1>
-            <p className="mt-1 text-sm text-[#817366]">Enter your credentials to continue.</p>
-          </div>
+          <Link to="/" className="flex items-center justify-center gap-2.5 mb-6">
+            <div className="w-9 h-9 rounded-xl bg-[#493323] flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-[#FFFDF9]" />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-[#33251D]">TaskFlow</span>
+          </Link>
 
           {serverError && (
             <div className="mb-4 p-3 rounded-lg bg-[#F7EBE8] border border-[#E3BFB8] text-sm text-[#9E4737]">
@@ -110,7 +105,7 @@ export default function Login() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
-                className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#817366] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
+                className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                   errors.email
                     ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
                     : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
@@ -132,7 +127,7 @@ export default function Login() {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#817366] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
+                  className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                     errors.password
                       ? 'border-[#9E4737] focus:ring-[#9E4737]/20 focus:border-[#9E4737]'
                       : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
