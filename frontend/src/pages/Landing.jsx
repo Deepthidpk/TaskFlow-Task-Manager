@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
   BarChart3,
   Clock,
   Filter,
@@ -139,11 +138,6 @@ export default function Landing() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Staggered Left Copy */}
               <div className="lg:col-span-6 space-y-6">
-                <div className="animate-fade-up inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAE0D2]/80 border border-[#D6C2A8] text-[#493323] text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-[#6F4E37]" />
-                  Calm, Focused Task Management
-                </div>
-
                 <h1 className="animate-fade-up-1 text-4xl sm:text-5xl font-bold tracking-tight text-[#33251D] leading-[1.1]">
                   Bring structure and clarity to{' '}
                   <span className="text-[#6F4E37] underline decoration-[#D6C2A8] decoration-4 underline-offset-4">
@@ -155,22 +149,6 @@ export default function Landing() {
                   TaskFlow is a modern personal task workspace designed for distraction-free
                   execution. Capture tasks, prioritize deadlines, and track progress in real time.
                 </p>
-
-                <div className="animate-fade-up-3 flex flex-wrap items-center gap-3.5 pt-2">
-                  <Link
-                    to="/register"
-                    className="btn-shimmer group inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-xl shadow-card hover:shadow-card-hover transition-all duration-200 hover:-translate-y-0.5"
-                  >
-                    Get Started Free
-                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#33251D] bg-[#FFFDF9] border border-[#E4D8C8] hover:bg-[#EAE0D2]/50 rounded-xl shadow-card transition-all duration-200 hover:-translate-y-0.5"
-                  >
-                    Log in to Workspace
-                  </Link>
-                </div>
               </div>
 
               {/* Right Hero Illustration with 3D Tilt & Float */}
