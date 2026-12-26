@@ -9,6 +9,11 @@ import {
 } from 'lucide-react';
 import heroIllustration from '../assets/hero-illustration.png';
 
+const HERO_HEADLINE_PREFIX = 'Bring structure and clarity to ';
+const HERO_HEADLINE_ACCENT = 'every task.';
+const HERO_SUBTITLE =
+  'TaskFlow is a modern personal task workspace designed for distraction-free execution. Capture tasks, prioritize deadlines, and track progress in real time.';
+
 const FEATURES = [
   {
     icon: ShieldCheck,
@@ -70,6 +75,51 @@ function RevealOnScroll({ children, delay = 0, className = '' }) {
 
 export default function Landing() {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [typedHeadlineLen, setTypedHeadlineLen] = useState(0);
+  const [typedSubtitleLen, setTypedSubtitleLen] = useState(0);
+
+  const fullHeadlineLen = HERO_HEADLINE_PREFIX.length + HERO_HEADLINE_ACCENT.length;
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setTypedHeadlineLen(fullHeadlineLen);
+      setTypedSubtitleLen(HERO_SUBTITLE.length);
+      return undefined;
+    }
+
+    let headlineIdx = 0;
+    let subtitleIdx = 0;
+    let subtitleTimer = null;
+
+    const headlineTimer = setInterval(() => {
+      headlineIdx += 1;
+      setTypedHeadlineLen(headlineIdx);
+      if (headlineIdx >= fullHeadlineLen) {
+        clearInterval(headlineTimer);
+        subtitleTimer = setInterval(() => {
+          subtitleIdx += 1;
+          setTypedSubtitleLen(subtitleIdx);
+          if (subtitleIdx >= HERO_SUBTITLE.length) {
+            clearInterval(subtitleTimer);
+          }
+        }, 18);
+      }
+    }, 34);
+
+    return () => {
+      clearInterval(headlineTimer);
+      if (subtitleTimer) clearInterval(subtitleTimer);
+    };
+  }, [fullHeadlineLen]);
+
+  const prefixText = HERO_HEADLINE_PREFIX.slice(0, typedHeadlineLen);
+  const accentText =
+    typedHeadlineLen > HERO_HEADLINE_PREFIX.length
+      ? HERO_HEADLINE_ACCENT.slice(0, typedHeadlineLen - HERO_HEADLINE_PREFIX.length)
+      : '';
+  const subtitleText = HERO_SUBTITLE.slice(0, typedSubtitleLen);
+  const typingHeadline = typedHeadlineLen < fullHeadlineLen;
+  const typingSubtitle = typedHeadlineLen >= fullHeadlineLen && typedSubtitleLen < HERO_SUBTITLE.length;
 
   const handlePreviewMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -138,16 +188,21 @@ export default function Landing() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Staggered Left Copy */}
               <div className="lg:col-span-6 space-y-6">
-                <h1 className="animate-fade-up-1 text-4xl sm:text-5xl font-bold tracking-tight text-[#33251D] leading-[1.1]">
-                  Bring structure and clarity to{' '}
+                <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#33251D] leading-[1.1] min-h-[2.2em]">
+                  {prefixText}
                   <span className="text-[#6F4E37] underline decoration-[#D6C2A8] decoration-4 underline-offset-4">
-                    every task.
+                    {accentText}
                   </span>
+                  {typingHeadline && (
+                    <span className="inline-block w-0.5 h-[0.9em] ml-1 bg-[#6F4E37] align-middle animate-pulse" />
+                  )}
                 </h1>
 
-                <p className="animate-fade-up-2 text-base sm:text-lg text-[#817366] leading-relaxed max-w-xl">
-                  TaskFlow is a modern personal task workspace designed for distraction-free
-                  execution. Capture tasks, prioritize deadlines, and track progress in real time.
+                <p className="text-base sm:text-lg text-[#817366] leading-relaxed max-w-xl min-h-[4.5em]">
+                  {subtitleText}
+                  {typingSubtitle && (
+                    <span className="inline-block w-0.5 h-[1em] ml-1 bg-[#A07855] align-middle animate-pulse" />
+                  )}
                 </p>
               </div>
 
