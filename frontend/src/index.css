@@ -4,7 +4,9 @@
 
 @layer base {
   body {
-    @apply bg-tf-bg text-tf-text font-sans antialiased;
+    background-color: #f5f0e8;
+    color: #33251d;
+    @apply font-sans antialiased;
   }
 }
 
