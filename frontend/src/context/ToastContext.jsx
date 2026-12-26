@@ -24,7 +24,7 @@ export function ToastProvider({ children }) {
   );
 
   const iconMap = {
-    success: <CheckCircle2 className="w-5 h-5 text-[#4D6B53] shrink-0" />,
+    success: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />,
     error: <AlertCircle className="w-5 h-5 text-[#9E4737] shrink-0" />,
     info: <Info className="w-5 h-5 text-[#6F4E37] shrink-0" />,
   };
