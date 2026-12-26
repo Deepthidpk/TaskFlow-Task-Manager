@@ -3,14 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
-  Calendar,
-  CheckCircle2,
-  Circle,
   Clock,
   Filter,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import heroIllustration from '../assets/hero-illustration.jpg';
 
 const FEATURES = [
   {
@@ -38,48 +36,6 @@ const FEATURES = [
       'Move tasks smoothly from To Do to In Progress and Done directly from your task list.',
   },
 ];
-
-const INITIAL_PREVIEW_TASKS = [
-  {
-    id: 1,
-    title: 'Finalize API security audit',
-    due: 'Today',
-    priority: 'High',
-    status: 'In Progress',
-  },
-  {
-    id: 2,
-    title: 'Ship responsive task filters',
-    due: 'Tomorrow',
-    priority: 'Medium',
-    status: 'Done',
-  },
-  {
-    id: 3,
-    title: 'Prepare sprint review notes',
-    due: 'Dec 29',
-    priority: 'Low',
-    status: 'To Do',
-  },
-];
-
-const STATUS_CYCLE = {
-  'To Do': 'In Progress',
-  'In Progress': 'Done',
-  Done: 'To Do',
-};
-
-const STATUS_BADGE = {
-  'To Do': 'bg-[#EAE0D2]/70 text-[#6F4E37] border-[#D6C2A8]',
-  'In Progress': 'bg-[#F7EFE1] text-[#946828] border-[#E5D0AD]',
-  Done: 'bg-[#EEF3EE] text-[#4D6B53] border-[#C7D6C9]',
-};
-
-const PRIORITY_BADGE = {
-  Low: 'bg-[#F5F0E8] text-[#817366] border-[#E4D8C8]',
-  Medium: 'bg-[#F7EFE1] text-[#946828] border-[#E5D0AD]',
-  High: 'bg-[#F7EBE8] text-[#9E4737] border-[#E3BFB8]',
-};
 
 function RevealOnScroll({ children, delay = 0, className = '' }) {
   const ref = useRef(null);
@@ -115,15 +71,7 @@ function RevealOnScroll({ children, delay = 0, className = '' }) {
 }
 
 export default function Landing() {
-  const [previewTasks, setPreviewTasks] = useState(INITIAL_PREVIEW_TASKS);
-  const [activeTab, setActiveTab] = useState('All');
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  const togglePreviewStatus = (id) => {
-    setPreviewTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, status: STATUS_CYCLE[t.status] } : t))
-    );
-  };
 
   const handlePreviewMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -133,12 +81,6 @@ export default function Landing() {
   };
 
   const resetTilt = () => setTilt({ x: 0, y: 0 });
-
-  const filteredPreview =
-    activeTab === 'All' ? previewTasks : previewTasks.filter((t) => t.status === activeTab);
-
-  const completedCount = previewTasks.filter((t) => t.status === 'Done').length;
-  const completionPct = Math.round((completedCount / previewTasks.length) * 100);
 
   return (
     <div className="min-h-screen bg-[#F5F0E8] text-[#33251D] flex flex-col overflow-x-hidden">
@@ -154,7 +96,7 @@ export default function Landing() {
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6F4E37]">
             <a href="#preview" className="hover:text-[#33251D] transition-colors">
-              Preview
+              Overview
             </a>
             <a href="#features" className="hover:text-[#33251D] transition-colors">
               Features
@@ -194,7 +136,7 @@ export default function Landing() {
             className="pointer-events-none absolute top-28 right-8 w-72 h-72 rounded-full bg-[#EAE0D2]/80 blur-3xl animate-drift-reverse"
           />
 
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-20 lg:pt-20 lg:pb-28">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-20 lg:pt-20 lg:pb-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Staggered Left Copy */}
               <div className="lg:col-span-6 space-y-6">
@@ -232,118 +174,28 @@ export default function Landing() {
                 </div>
               </div>
 
-              {/* Right Interactive 3D-Tilt Preview */}
+              {/* Right Hero Illustration with 3D Tilt & Float */}
               <div
-                className="lg:col-span-6 animate-fade-up-2"
+                className="lg:col-span-6 animate-fade-up-2 flex justify-center"
                 onMouseMove={handlePreviewMouseMove}
                 onMouseLeave={resetTilt}
               >
                 <div
+                  className="w-full max-w-md lg:max-w-lg"
                   style={{
                     transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-                    transition: tilt.x === 0 && tilt.y === 0 ? 'transform 0.45s ease-out' : 'transform 0.1s ease-out',
+                    transition:
+                      tilt.x === 0 && tilt.y === 0
+                        ? 'transform 0.45s ease-out'
+                        : 'transform 0.1s ease-out',
                   }}
                 >
-                  <div className="animate-float-slow bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card-hover p-5 sm:p-6 space-y-5">
-                    <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E4D8C8]">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#817366]">
-                          Interactive Preview
-                        </p>
-                        <p className="text-xs text-[#817366] mt-0.5">
-                          Click any task status pill to test
-                        </p>
-                      </div>
-                      <span className="text-xs font-bold text-[#6F4E37] bg-[#F5F0E8] px-2.5 py-1 rounded-full border border-[#E4D8C8] transition-all duration-300">
-                        {completionPct}% Done
-                      </span>
-                    </div>
-
-                    {/* Progress bar */}
-                    <div className="w-full h-2 bg-[#EAE0D2] rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#6F4E37] rounded-full transition-all duration-500 ease-out"
-                        style={{ width: `${completionPct}%` }}
-                      />
-                    </div>
-
-                    {/* Filter Tabs */}
-                    <div className="flex items-center gap-1.5 bg-[#F5F0E8] p-1 rounded-xl border border-[#E4D8C8]">
-                      {['All', 'To Do', 'In Progress', 'Done'].map((tab) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          onClick={() => setActiveTab(tab)}
-                          className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-lg transition-all duration-200 ${
-                            activeTab === tab
-                              ? 'bg-[#FFFDF9] text-[#33251D] shadow-card scale-[1.02]'
-                              : 'text-[#817366] hover:text-[#33251D]'
-                          }`}
-                        >
-                          {tab}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Interactive Task Rows */}
-                    <div className="space-y-2.5 min-h-[192px]">
-                      {filteredPreview.length === 0 ? (
-                        <div className="h-44 flex items-center justify-center text-xs text-[#817366] border border-dashed border-[#D6C2A8] rounded-xl">
-                          No tasks in &ldquo;{activeTab}&rdquo;
-                        </div>
-                      ) : (
-                        filteredPreview.map((item) => {
-                          const isDone = item.status === 'Done';
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E4D8C8] bg-[#F5F0E8]/60 hover:bg-[#FFFDF9] hover:border-[#D6C2A8] transition-all duration-200"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                {isDone ? (
-                                  <CheckCircle2 className="w-4 h-4 text-[#4D6B53] shrink-0 transition-transform duration-200 scale-110" />
-                                ) : (
-                                  <Circle className="w-4 h-4 text-[#A07855] shrink-0" />
-                                )}
-                                <div className="min-w-0">
-                                  <p
-                                    className={`text-sm font-medium truncate transition-colors duration-200 ${
-                                      isDone ? 'line-through text-[#817366]' : 'text-[#33251D]'
-                                    }`}
-                                  >
-                                    {item.title}
-                                  </p>
-                                  <p className="text-[11px] text-[#817366] flex items-center gap-1 mt-0.5">
-                                    <Calendar className="w-3 h-3" />
-                                    {item.due}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span
-                                  className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                                    PRIORITY_BADGE[item.priority]
-                                  }`}
-                                >
-                                  {item.priority}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => togglePreviewStatus(item.id)}
-                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
-                                    STATUS_BADGE[item.status]
-                                  }`}
-                                  title="Click to cycle status"
-                                >
-                                  {item.status}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
+                  <div className="animate-float-slow rounded-3xl overflow-hidden border border-[#E4D8C8] shadow-card-hover bg-[#FFFDF9]">
+                    <img
+                      src={heroIllustration}
+                      alt="TaskFlow checklist, pencil, plant, and clock illustration"
+                      className="w-full h-auto block object-cover"
+                    />
                   </div>
                 </div>
               </div>
