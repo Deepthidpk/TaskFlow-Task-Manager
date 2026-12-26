@@ -81,7 +81,7 @@ export default function Navbar({ onOpenSidebar }) {
           aria-expanded={dropdownOpen}
           aria-haspopup="menu"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#493323] text-[#FFFDF9] text-xs font-semibold flex items-center justify-center overflow-hidden">
+          <div className="w-8 h-8 rounded-full bg-[#493323] text-[#FFFDF9] text-xs font-semibold flex items-center justify-center overflow-hidden ring-1 ring-[#D6C2A8]">
             {user?.profile_photo ? (
               <img
                 src={user.profile_photo}

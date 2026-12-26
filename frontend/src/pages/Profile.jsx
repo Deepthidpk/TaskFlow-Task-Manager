@@ -155,8 +155,8 @@ export default function Profile() {
 
         <form onSubmit={handleSave} className="space-y-5">
           {/* Profile Photo */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-[#E4D8C8]">
-            <div className="w-16 h-16 rounded-2xl bg-[#493323] text-[#FFFDF9] text-lg font-semibold flex items-center justify-center overflow-hidden shrink-0 border border-[#E4D8C8]">
+          <div className="flex flex-col items-center text-center pb-6 border-b border-[#E4D8C8]">
+            <div className="w-28 h-28 rounded-full bg-[#493323] text-[#FFFDF9] text-2xl font-semibold flex items-center justify-center overflow-hidden border-4 border-[#FFFDF9] ring-1 ring-[#D6C2A8] shadow-card">
               {displayedPhoto ? (
                 <img
                   src={displayedPhoto}
@@ -168,12 +168,12 @@ export default function Profile() {
               )}
             </div>
 
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[#33251D]">Profile Photo</p>
+            <div className="mt-3.5">
+              <p className="text-sm font-semibold text-[#33251D]">Profile Photo</p>
               <p className="text-xs text-[#817366] mt-0.5">
-                JPEG, PNG, WebP, or GIF up to 5 MB.
+                JPEG, PNG, WebP, or GIF up to 5 MB
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -184,7 +184,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5 text-[#6F4E37]" />
                   {displayedPhoto ? 'Change Photo' : 'Upload Photo'}
@@ -193,7 +193,7 @@ export default function Profile() {
                   <button
                     type="button"
                     onClick={handleRemovePhoto}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#9E4737] bg-[#F7EBE8] hover:bg-[#E3BFB8]/40 border border-[#E3BFB8] rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#9E4737] bg-[#F7EBE8] hover:bg-[#E3BFB8]/40 border border-[#E3BFB8] rounded-lg transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Remove
