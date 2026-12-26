@@ -1,5 +1,6 @@
 from django.conf import settings
 from rest_framework import status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -55,7 +56,7 @@ class RegisterView(APIView):
         response = Response(
             {
                 'message': 'Registration successful.',
-                'user': UserSerializer(user).data,
+                'user': UserSerializer(user, context={'request': request}).data,
                 'access': str(access),
                 'refresh': str(refresh),
             },
@@ -80,7 +81,7 @@ class LoginView(APIView):
         response = Response(
             {
                 'message': 'Login successful.',
-                'user': UserSerializer(user).data,
+                'user': UserSerializer(user, context={'request': request}).data,
                 'access': str(access),
                 'refresh': str(refresh),
             },
@@ -147,12 +148,30 @@ class RefreshView(APIView):
 
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(
+            UserSerializer(request.user, context={'request': request}).data,
+            status=status.HTTP_200_OK,
+        )
 
     def patch(self, request):
-        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        old_photo_name = request.user.profile_photo.name if request.user.profile_photo else None
+        old_storage = request.user.profile_photo.storage if request.user.profile_photo else None
+
+        serializer = UserSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        user = serializer.save()
+
+        # Remove old file from storage if replaced or cleared
+        new_photo_name = user.profile_photo.name if user.profile_photo else None
+        if old_photo_name and old_photo_name != new_photo_name and old_storage:
+            old_storage.delete(old_photo_name)
+
         return Response(serializer.data, status=status.HTTP_200_OK)

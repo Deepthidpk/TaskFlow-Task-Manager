@@ -10,7 +10,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'full_name', 'email', 'date_joined', 'is_active']
+        fields = ['id', 'full_name', 'email', 'profile_photo', 'date_joined', 'is_active']
         read_only_fields = ['id', 'email', 'date_joined', 'is_active']
 
     def validate_full_name(self, value):
@@ -18,6 +18,18 @@ class UserSerializer(serializers.ModelSerializer):
         if len(cleaned) < 2:
             raise serializers.ValidationError('Full name must be at least 2 characters long.')
         return cleaned
+
+    def validate_profile_photo(self, value):
+        if value is None:
+            return value
+        max_size = 5 * 1024 * 1024
+        if value.size > max_size:
+            raise serializers.ValidationError('Profile photo must be 5 MB or smaller.')
+        content_type = getattr(value, 'content_type', '')
+        allowed_types = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
+        if content_type and content_type not in allowed_types:
+            raise serializers.ValidationError('Unsupported image format. Use JPEG, PNG, WebP, or GIF.')
+        return value
 
 
 class RegisterSerializer(serializers.Serializer):

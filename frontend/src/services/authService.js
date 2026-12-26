@@ -22,7 +22,11 @@ export const authService = {
   },
 
   async updateProfile(payload) {
-    const { data } = await api.patch('/auth/profile/', payload);
+    const config =
+      payload instanceof FormData
+        ? { headers: { 'Content-Type': undefined } }
+        : undefined;
+    const { data } = await api.patch('/auth/profile/', payload, config);
     return data;
   },
 };

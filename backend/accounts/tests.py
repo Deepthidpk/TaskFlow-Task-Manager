@@ -1,4 +1,7 @@
+from io import BytesIO
+from PIL import Image
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -92,3 +95,28 @@ class AuthenticationTests(APITestCase):
 
         refresh_res = self.client.post(self.refresh_url, {'refresh': old_refresh}, format='json')
         self.assertEqual(refresh_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_profile_photo_upload_and_remove(self):
+        self.client.post(self.register_url, self.user_payload, format='json')
+
+        buf = BytesIO()
+        Image.new('RGB', (32, 32), color=(111, 78, 55)).save(buf, format='PNG')
+        buf.seek(0)
+        photo = SimpleUploadedFile('avatar.png', buf.read(), content_type='image/png')
+
+        upload_res = self.client.patch(
+            self.profile_url,
+            {'full_name': 'Alice Photo', 'profile_photo': photo},
+            format='multipart',
+        )
+        self.assertEqual(upload_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(upload_res.data['full_name'], 'Alice Photo')
+        self.assertIsNotNone(upload_res.data['profile_photo'])
+
+        clear_res = self.client.patch(
+            self.profile_url,
+            {'profile_photo': None},
+            format='json',
+        )
+        self.assertEqual(clear_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(clear_res.data['profile_photo'])

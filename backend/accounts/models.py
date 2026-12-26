@@ -40,6 +40,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     full_name = models.CharField(max_length=150)
     email = models.EmailField(unique=True, max_length=255, db_index=True)
+    profile_photo = models.ImageField(upload_to='profile_photos/', null=True, blank=True)
     date_joined = models.DateTimeField(default=timezone.now)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

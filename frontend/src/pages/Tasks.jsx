@@ -37,7 +37,6 @@ export default function Tasks() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Sync URL query params when sidebar/navbar navigates
   useEffect(() => {
     setStatusFilter(searchParams.get('status') || '');
     setSearch(searchParams.get('search') || '');

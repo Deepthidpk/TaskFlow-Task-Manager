@@ -81,8 +81,16 @@ export default function Navbar({ onOpenSidebar }) {
           aria-expanded={dropdownOpen}
           aria-haspopup="menu"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#493323] text-[#FFFDF9] text-xs font-semibold flex items-center justify-center">
-            {initials}
+          <div className="w-8 h-8 rounded-lg bg-[#493323] text-[#FFFDF9] text-xs font-semibold flex items-center justify-center overflow-hidden">
+            {user?.profile_photo ? (
+              <img
+                src={user.profile_photo}
+                alt={user?.full_name || 'Profile'}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              initials
+            )}
           </div>
           <span className="hidden md:block text-xs font-medium text-[#33251D] max-w-[120px] truncate">
             {user?.full_name}
