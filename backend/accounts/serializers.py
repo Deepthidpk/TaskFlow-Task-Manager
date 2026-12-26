@@ -1,0 +1,79 @@
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+from .models import User
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Public user representation — never exposes password or internal fields."""
+
+    class Meta:
+        model = User
+        fields = ['id', 'full_name', 'email', 'date_joined', 'is_active']
+        read_only_fields = ['id', 'email', 'date_joined', 'is_active']
+
+    def validate_full_name(self, value):
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError('Full name must be at least 2 characters long.')
+        return cleaned
+
+
+class RegisterSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150, required=True)
+    email = serializers.EmailField(max_length=255, required=True)
+    password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+    confirm_password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+
+    def validate_full_name(self, value):
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError('Full name must be at least 2 characters long.')
+        return cleaned
+
+    def validate_email(self, value):
+        normalized = value.strip().lower()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError('An account with this email address already exists.')
+        return normalized
+
+    def validate(self, attrs):
+        password = attrs.get('password')
+        confirm_password = attrs.get('confirm_password')
+
+        if password != confirm_password:
+            raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+
+        temp_user = User(email=attrs.get('email', ''), full_name=attrs.get('full_name', ''))
+        try:
+            validate_password(password, user=temp_user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': list(exc.messages)})
+
+        return attrs
+
+    def create(self, validated_data):
+        return User.objects.create_user(
+            email=validated_data['email'],
+            full_name=validated_data['full_name'],
+            password=validated_data['password'],
+        )
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(write_only=True, required=True, style={'input_type': 'password'})
+
+    def validate(self, attrs):
+        email = attrs.get('email', '').strip().lower()
+        password = attrs.get('password', '')
+
+        user = authenticate(request=self.context.get('request'), email=email, password=password)
+        if user is None:
+            raise serializers.ValidationError('Invalid email address or password.')
+        if not user.is_active:
+            raise serializers.ValidationError('This account has been deactivated.')
+
+        attrs['user'] = user
+        return attrs

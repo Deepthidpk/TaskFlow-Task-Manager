@@ -1,0 +1,118 @@
+from datetime import timedelta
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APITestCase
+from .models import Task
+
+User = get_user_model()
+
+
+class TaskAndSecurityTests(APITestCase):
+    def setUp(self):
+        self.user_a = User.objects.create_user(
+            email='usera@example.com',
+            full_name='User A',
+            password='Password123!',
+        )
+        self.user_b = User.objects.create_user(
+            email='userb@example.com',
+            full_name='User B',
+            password='Password123!',
+        )
+        self.list_url = reverse('task-list')
+        self.stats_url = reverse('dashboard-stats')
+
+    def _auth_as(self, user):
+        self.client.force_authenticate(user=user)
+
+    def test_unauthenticated_access_rejected(self):
+        res = self.client.get(self.list_url)
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        stats_res = self.client.get(self.stats_url)
+        self.assertEqual(stats_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_create_update_delete_task(self):
+        self._auth_as(self.user_a)
+        create_res = self.client.post(
+            self.list_url,
+            {
+                'title': 'Prepare assessment submission',
+                'description': 'Write tests and README',
+                'priority': 'High',
+                'status': 'To Do',
+                'due_date': (timezone.localdate() + timedelta(days=2)).isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        task_id = create_res.data['id']
+
+        patch_res = self.client.patch(
+            reverse('task-detail', args=[task_id]),
+            {'status': 'In Progress'},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_res.data['status'], 'In Progress')
+
+        del_res = self.client.delete(reverse('task-detail', args=[task_id]))
+        self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Task.objects.filter(id=task_id).exists())
+
+    def test_validation_rejects_blank_title(self):
+        self._auth_as(self.user_a)
+        res = self.client.post(self.list_url, {'title': '   '}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_search_and_filter_tasks(self):
+        self._auth_as(self.user_a)
+        Task.objects.create(user=self.user_a, title='Design database schema', status='Done', priority='High')
+        Task.objects.create(user=self.user_a, title='Build React UI', status='In Progress', priority='Medium')
+
+        search_res = self.client.get(self.list_url, {'search': 'React'})
+        self.assertEqual(search_res.data['count'], 1)
+        self.assertEqual(search_res.data['results'][0]['title'], 'Build React UI')
+
+        filter_res = self.client.get(self.list_url, {'status': 'Done', 'priority': 'High'})
+        self.assertEqual(filter_res.data['count'], 1)
+        self.assertEqual(filter_res.data['results'][0]['title'], 'Design database schema')
+
+    def test_multi_user_idor_isolation(self):
+        task_a = Task.objects.create(user=self.user_a, title='User A Secret Task')
+        task_b = Task.objects.create(user=self.user_b, title='User B Task')
+
+        self._auth_as(self.user_b)
+        list_res = self.client.get(self.list_url)
+        ids = [item['id'] for item in list_res.data['results']]
+        self.assertIn(task_b.id, ids)
+        self.assertNotIn(task_a.id, ids)
+
+        detail_url = reverse('task-detail', args=[task_a.id])
+        self.assertEqual(self.client.get(detail_url).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.patch(detail_url, {'title': 'Hacked'}, format='json').status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_dashboard_stats_dynamic_calculation(self):
+        today = timezone.localdate()
+        Task.objects.create(user=self.user_a, title='T1', status='Done', due_date=today - timedelta(days=1))
+        Task.objects.create(user=self.user_a, title='T2', status='To Do', due_date=today - timedelta(days=2))
+        Task.objects.create(user=self.user_a, title='T3', status='In Progress', due_date=today + timedelta(days=3))
+        Task.objects.create(user=self.user_a, title='T4', status='To Do')
+        # User B task should not be counted
+        Task.objects.create(user=self.user_b, title='Other User', status='Done')
+
+        self._auth_as(self.user_a)
+        res = self.client.get(self.stats_url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['total_tasks'], 4)
+        self.assertEqual(res.data['todo_count'], 2)
+        self.assertEqual(res.data['in_progress_count'], 1)
+        self.assertEqual(res.data['completed_count'], 1)
+        self.assertEqual(res.data['overdue_count'], 1)
+        self.assertEqual(res.data['completion_percentage'], 25.0)
