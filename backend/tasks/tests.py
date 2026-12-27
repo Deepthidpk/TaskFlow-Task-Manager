@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
-from .models import Task
+from .models import Task, TaskActivityHistory
 
 User = get_user_model()
 
@@ -118,6 +118,49 @@ class TaskAndSecurityTests(APITestCase):
 
         bad_range = self.client.get(analytics_url, {'range': 'invalid'})
         self.assertEqual(bad_range.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_task_activity_history_logging_and_isolation(self):
+        self._auth_as(self.user_a)
+        # 1. Create -> CREATED event
+        create_res = self.client.post(
+            self.list_url,
+            {'title': 'Audit Log Task', 'priority': 'Medium', 'status': 'To Do'},
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        task_id = create_res.data['id']
+        detail_url = reverse('task-detail', args=[task_id])
+        activity_url = reverse('task-activity', args=[task_id])
+
+        # 2. Edit title & priority -> UPDATED events
+        self.client.patch(
+            detail_url,
+            {'title': 'Audit Log Task v2', 'priority': 'High'},
+            format='json',
+        )
+        # 3. Status change -> STATUS_CHANGED
+        self.client.patch(detail_url, {'status': 'In Progress'}, format='json')
+        # 4. Complete -> COMPLETED
+        self.client.patch(detail_url, {'status': 'Done'}, format='json')
+        # 5. Repeated Done request should NOT create duplicate COMPLETED event
+        self.client.patch(detail_url, {'status': 'Done'}, format='json')
+
+        act_res = self.client.get(activity_url)
+        self.assertEqual(act_res.status_code, status.HTTP_200_OK)
+        results = act_res.data['results']
+        action_types = [item['action_type'] for item in results]
+        # Newest-first order
+        self.assertEqual(action_types, ['COMPLETED', 'STATUS_CHANGED', 'UPDATED', 'UPDATED', 'CREATED'])
+        self.assertEqual(results[0]['actor_name'], 'User A')
+
+        # 6. Multi-user isolation: User B cannot view User A's task activity
+        self._auth_as(self.user_b)
+        self.assertEqual(self.client.get(activity_url).status_code, status.HTTP_404_NOT_FOUND)
+
+        # 7. Task deletion cascades to activity records (no orphans)
+        self._auth_as(self.user_a)
+        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(TaskActivityHistory.objects.filter(task_id=task_id).count(), 0)
 
     def test_search_and_filter_tasks(self):
         self._auth_as(self.user_a)

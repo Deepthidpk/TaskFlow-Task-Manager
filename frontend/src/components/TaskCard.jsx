@@ -1,4 +1,4 @@
-import { Calendar, Edit3, Trash2 } from 'lucide-react';
+import { Calendar, Edit3, History, Trash2 } from 'lucide-react';
 
 const PRIORITY_STYLES = {
   Low: 'bg-[#F5F0E8] text-[#817366] border-[#E4D8C8]',
@@ -25,6 +25,7 @@ export default function TaskCard({
   task,
   onEdit,
   onDelete,
+  onViewActivity,
   onStatusChange,
   updatingStatus = false,
 }) {
@@ -93,6 +94,18 @@ export default function TaskCard({
             <option value="In Progress">In Progress</option>
             <option value="Done">Done</option>
           </select>
+
+          {onViewActivity && (
+            <button
+              type="button"
+              onClick={() => onViewActivity(task)}
+              className="p-2 rounded-lg text-[#817366] hover:text-[#493323] hover:bg-[#EAE0D2]/60 transition-colors"
+              title="Activity history"
+              aria-label={`Activity history for ${task.title}`}
+            >
+              <History className="w-4 h-4" />
+            </button>
+          )}
 
           <button
             type="button"

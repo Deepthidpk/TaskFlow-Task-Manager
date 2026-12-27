@@ -66,3 +66,43 @@ class Task(models.Model):
 
     def __str__(self):
         return f'{self.title} ({self.status})'
+
+
+class TaskActivityHistory(models.Model):
+    """Audit log entry recording actions performed on a task."""
+
+    class ActionType(models.TextChoices):
+        CREATED = 'CREATED', 'Created'
+        UPDATED = 'UPDATED', 'Updated'
+        STATUS_CHANGED = 'STATUS_CHANGED', 'Status Changed'
+        COMPLETED = 'COMPLETED', 'Completed'
+
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        related_name='activities',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='task_activities',
+    )
+    action_type = models.CharField(
+        max_length=20,
+        choices=ActionType.choices,
+        db_index=True,
+    )
+    description = models.TextField()
+    old_value = models.TextField(null=True, blank=True)
+    new_value = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'task_activity_history'
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['task', '-created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.action_type} on Task #{self.task_id}'

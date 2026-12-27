@@ -4,6 +4,7 @@ import {
   Calendar,
   Edit3,
   GripVertical,
+  History,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { taskService } from '../services/taskService';
 import { extractApiError } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import TaskFormModal from '../components/TaskFormModal';
+import TaskActivityModal from '../components/TaskActivityModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import { SkeletonTaskRow } from '../components/LoadingSpinner';
 
@@ -72,6 +74,7 @@ export default function Kanban() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [activityTask, setActivityTask] = useState(null);
 
   const fetchAllTasks = useCallback(async () => {
     setLoading(true);
@@ -318,6 +321,15 @@ export default function Kanban() {
                             <div className="flex items-center gap-0.5 shrink-0">
                               <button
                                 type="button"
+                                onClick={() => setActivityTask(task)}
+                                className="p-1.5 rounded-lg text-[#817366] hover:text-[#493323] hover:bg-[#EAE0D2]/60 transition-colors"
+                                title="Activity history"
+                                aria-label={`Activity history for ${task.title}`}
+                              >
+                                <History className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleOpenEdit(task)}
                                 className="p-1.5 rounded-lg text-[#817366] hover:text-[#493323] hover:bg-[#EAE0D2]/60 transition-colors"
                                 title="Edit task"
@@ -405,6 +417,11 @@ export default function Kanban() {
         task={editingTask}
         onClose={() => setFormModalOpen(false)}
         onSubmit={handleFormSubmit}
+      />
+
+      <TaskActivityModal
+        task={activityTask}
+        onClose={() => setActivityTask(null)}
       />
 
       <ConfirmationModal

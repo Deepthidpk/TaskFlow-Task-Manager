@@ -6,6 +6,7 @@ import { extractApiError } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import TaskCard from '../components/TaskCard';
 import TaskFormModal from '../components/TaskFormModal';
+import TaskActivityModal from '../components/TaskActivityModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import { SkeletonTaskRow } from '../components/LoadingSpinner';
 
@@ -37,6 +38,7 @@ export default function Tasks() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [activityTask, setActivityTask] = useState(null);
 
   useEffect(() => {
     setStatusFilter(searchParams.get('status') || '');
@@ -335,6 +337,7 @@ export default function Tasks() {
               viewMode={viewMode}
               onEdit={handleOpenEdit}
               onDelete={setDeleteTarget}
+              onViewActivity={setActivityTask}
               onStatusChange={handleStatusChange}
               updatingStatus={updatingId === task.id}
             />
@@ -370,6 +373,11 @@ export default function Tasks() {
         task={editingTask}
         onClose={() => setFormModalOpen(false)}
         onSubmit={handleFormSubmit}
+      />
+
+      <TaskActivityModal
+        task={activityTask}
+        onClose={() => setActivityTask(null)}
       />
 
       <ConfirmationModal

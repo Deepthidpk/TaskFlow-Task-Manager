@@ -13,6 +13,7 @@ import { taskService } from '../services/taskService';
 import { extractApiError } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import TaskFormModal from '../components/TaskFormModal';
+import TaskActivityTimeline from '../components/TaskActivityTimeline';
 import ConfirmationModal from '../components/ConfirmationModal';
 import { SkeletonTaskRow } from '../components/LoadingSpinner';
 import {
@@ -102,6 +103,13 @@ function TaskDetailsModal({ task, onClose, onEdit, onDelete }) {
             <span className="text-[#33251D] font-medium">
               {formatReadableDateKey(task.due_date)}
             </span>
+          </div>
+
+          <div className="pt-2 border-t border-[#E4D8C8]">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#817366] mb-3">
+              Activity History
+            </h4>
+            <TaskActivityTimeline taskId={task.id} />
           </div>
         </div>
 

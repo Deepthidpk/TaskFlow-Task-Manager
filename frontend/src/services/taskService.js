@@ -45,4 +45,9 @@ export const taskService = {
     const { data } = await api.get('/analytics/', { params: cleanParams });
     return data;
   },
+
+  async getTaskActivity(taskId, params = {}) {
+    const { data } = await api.get(`/tasks/${taskId}/activity/`, { params });
+    return data;
+  },
 };

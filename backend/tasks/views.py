@@ -1,15 +1,17 @@
 from datetime import timedelta
+from django.db import transaction
 from django.db.models import Count, F, Q
 from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Task
+from .models import Task, TaskActivityHistory
 from .permissions import IsTaskOwner
-from .serializers import TaskSerializer
+from .serializers import TaskActivitySerializer, TaskSerializer
 
 
 class TaskViewSet(viewsets.ModelViewSet):
@@ -44,7 +46,105 @@ class TaskViewSet(viewsets.ModelViewSet):
         return queryset.order_by(order_expr)
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        with transaction.atomic():
+            task = serializer.save(user=self.request.user)
+            actor_name = self.request.user.full_name
+            TaskActivityHistory.objects.create(
+                task=task,
+                user=self.request.user,
+                action_type=TaskActivityHistory.ActionType.CREATED,
+                description=f'{actor_name} created this task.',
+                new_value=task.title,
+            )
+
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            instance = serializer.instance
+            old_values = {
+                'title': instance.title,
+                'description': instance.description,
+                'due_date': instance.due_date.isoformat() if instance.due_date else None,
+                'priority': instance.priority,
+                'status': instance.status,
+            }
+
+            task = serializer.save()
+            actor_name = self.request.user.full_name
+
+            new_values = {
+                'title': task.title,
+                'description': task.description,
+                'due_date': task.due_date.isoformat() if task.due_date else None,
+                'priority': task.priority,
+                'status': task.status,
+            }
+
+            logs = []
+            field_labels = {
+                'title': 'title',
+                'description': 'description',
+                'due_date': 'due date',
+                'priority': 'priority',
+            }
+
+            for field, label in field_labels.items():
+                old_val = old_values[field]
+                new_val = new_values[field]
+                if old_val != new_val:
+                    if field == 'description':
+                        desc = 'Updated description.'
+                    else:
+                        desc = f'Updated {label} from {old_val or "None"} to {new_val or "None"}.'
+                    logs.append(
+                        TaskActivityHistory(
+                            task=task,
+                            user=self.request.user,
+                            action_type=TaskActivityHistory.ActionType.UPDATED,
+                            description=desc,
+                            old_value=old_val,
+                            new_value=new_val,
+                        )
+                    )
+
+            old_status = old_values['status']
+            new_status = new_values['status']
+            if old_status != new_status:
+                if new_status == Task.Status.DONE:
+                    logs.append(
+                        TaskActivityHistory(
+                            task=task,
+                            user=self.request.user,
+                            action_type=TaskActivityHistory.ActionType.COMPLETED,
+                            description=f'{actor_name} marked this task as completed.',
+                            old_value=old_status,
+                            new_value=new_status,
+                        )
+                    )
+                else:
+                    logs.append(
+                        TaskActivityHistory(
+                            task=task,
+                            user=self.request.user,
+                            action_type=TaskActivityHistory.ActionType.STATUS_CHANGED,
+                            description=f'Changed status from {old_status} to {new_status}.',
+                            old_value=old_status,
+                            new_value=new_status,
+                        )
+                    )
+
+            if logs:
+                TaskActivityHistory.objects.bulk_create(logs)
+
+    @action(detail=True, methods=['get'], url_path='activity')
+    def activity(self, request, pk=None):
+        task = self.get_object()
+        queryset = task.activities.select_related('user').all()
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = TaskActivitySerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = TaskActivitySerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class DashboardStatsView(APIView):

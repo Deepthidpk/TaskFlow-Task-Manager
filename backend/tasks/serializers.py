@@ -2,7 +2,7 @@ import re
 from datetime import date
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Task
+from .models import Task, TaskActivityHistory
 
 
 def _add_years(source_date, years):
@@ -59,3 +59,22 @@ class TaskSerializer(serializers.ModelSerializer):
         if value > max_date:
             raise serializers.ValidationError('Due date must be within 2 years from today.')
         return value
+
+
+class TaskActivitySerializer(serializers.ModelSerializer):
+    actor_name = serializers.CharField(source='user.full_name', read_only=True)
+
+    class Meta:
+        model = TaskActivityHistory
+        fields = [
+            'id',
+            'task_id',
+            'user_id',
+            'actor_name',
+            'action_type',
+            'description',
+            'old_value',
+            'new_value',
+            'created_at',
+        ]
+        read_only_fields = fields
