@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   Circle,
@@ -48,6 +49,12 @@ export default function Sidebar({ isOpen, onClose }) {
       to: '/calendar',
       icon: CalendarDays,
       active: location.pathname === '/calendar',
+    },
+    {
+      label: 'Analytics',
+      to: '/analytics',
+      icon: BarChart3,
+      active: location.pathname === '/analytics',
     },
     {
       label: 'To Do',

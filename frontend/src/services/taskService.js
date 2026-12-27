@@ -37,4 +37,12 @@ export const taskService = {
     const { data } = await api.get('/dashboard/stats/');
     return data;
   },
+
+  async getAnalytics(params = {}) {
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+    );
+    const { data } = await api.get('/analytics/', { params: cleanParams });
+    return data;
+  },
 };

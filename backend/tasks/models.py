@@ -36,6 +36,7 @@ class Task(models.Model):
         default=Status.TODO,
         db_index=True,
     )
+    completed_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -47,6 +48,13 @@ class Task(models.Model):
             models.Index(fields=['user', 'priority']),
             models.Index(fields=['user', 'due_date']),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.status == self.Status.DONE and self.completed_at is None:
+            self.completed_at = timezone.now()
+        elif self.status != self.Status.DONE and self.completed_at is not None:
+            self.completed_at = None
+        super().save(*args, **kwargs)
 
     @property
     def is_overdue(self):

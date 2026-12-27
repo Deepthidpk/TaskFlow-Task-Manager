@@ -93,6 +93,32 @@ class TaskAndSecurityTests(APITestCase):
         self.assertEqual(far_res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('due_date', far_res.data)
 
+    def test_analytics_endpoint_and_user_isolation(self):
+        today = timezone.localdate()
+        Task.objects.create(user=self.user_a, title='Done Task', status='Done', due_date=today)
+        Task.objects.create(user=self.user_a, title='Overdue Task', status='To Do', due_date=today - timedelta(days=3))
+        Task.objects.create(user=self.user_a, title='Active Task', status='In Progress')
+        # User B task must never appear in User A analytics
+        Task.objects.create(user=self.user_b, title='User B Done', status='Done', due_date=today)
+
+        analytics_url = reverse('analytics')
+        self.assertEqual(self.client.get(analytics_url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self._auth_as(self.user_a)
+        res = self.client.get(analytics_url, {'range': '7d', 'week_offset': '0'})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['overview']['total_tasks'], 3)
+        self.assertEqual(res.data['overview']['completed_tasks'], 1)
+        self.assertEqual(res.data['overview']['pending_tasks'], 2)
+        self.assertEqual(res.data['overview']['overdue_tasks'], 1)
+        self.assertEqual(res.data['overview']['completion_percentage'], 33.3)
+        self.assertEqual(len(res.data['overdue_list']), 1)
+        self.assertEqual(res.data['overdue_list'][0]['days_overdue'], 3)
+        self.assertEqual(len(res.data['weekly']['days']), 7)
+
+        bad_range = self.client.get(analytics_url, {'range': 'invalid'})
+        self.assertEqual(bad_range.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_search_and_filter_tasks(self):
         self._auth_as(self.user_a)
         Task.objects.create(user=self.user_a, title='Design database schema', status='Done', priority='High')
