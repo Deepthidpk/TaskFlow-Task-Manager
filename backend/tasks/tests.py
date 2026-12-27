@@ -156,6 +156,15 @@ class TaskAndSecurityTests(APITestCase):
         # 6. Multi-user isolation: User B cannot view User A's task activity
         self._auth_as(self.user_b)
         self.assertEqual(self.client.get(activity_url).status_code, status.HTTP_404_NOT_FOUND)
+        feed_url = reverse('task-activity-feed')
+        self.assertEqual(self.client.get(feed_url).data['count'], 0)
+
+        # User A sees their feed and can filter by action_type
+        self._auth_as(self.user_a)
+        feed_res = self.client.get(feed_url, {'action_type': 'COMPLETED'})
+        self.assertEqual(feed_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(feed_res.data['count'], 1)
+        self.assertEqual(feed_res.data['results'][0]['task_title'], 'Audit Log Task v2')
 
         # 7. Task deletion cascades to activity records (no orphans)
         self._auth_as(self.user_a)

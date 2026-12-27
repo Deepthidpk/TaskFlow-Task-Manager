@@ -462,3 +462,27 @@ class AnalyticsView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class TaskActivityFeedView(APIView):
+    """List all task activity history entries for the authenticated user."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = TaskActivityHistory.objects.filter(
+            task__user=request.user
+        ).select_related('task', 'user')
+
+        action_type = request.query_params.get('action_type', '').strip()
+        if action_type and action_type in TaskActivityHistory.ActionType.values:
+            queryset = queryset.filter(action_type=action_type)
+
+        paginator = TaskViewSet.pagination_class()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        if page is not None:
+            serializer = TaskActivitySerializer(page, many=True)
+            return paginator.get_paginated_response(serializer.data)
+
+        serializer = TaskActivitySerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

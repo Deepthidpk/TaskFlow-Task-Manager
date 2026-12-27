@@ -6,6 +6,7 @@ import {
   Circle,
   Clock,
   Columns3,
+  History,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -55,6 +56,12 @@ export default function Sidebar({ isOpen, onClose }) {
       to: '/analytics',
       icon: BarChart3,
       active: location.pathname === '/analytics',
+    },
+    {
+      label: 'Activity History',
+      to: '/activity',
+      icon: History,
+      active: location.pathname === '/activity',
     },
     {
       label: 'To Do',

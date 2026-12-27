@@ -50,4 +50,12 @@ export const taskService = {
     const { data } = await api.get(`/tasks/${taskId}/activity/`, { params });
     return data;
   },
+
+  async getAllActivity(params = {}) {
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+    );
+    const { data } = await api.get('/activity/', { params: cleanParams });
+    return data;
+  },
 };

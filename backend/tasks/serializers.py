@@ -63,12 +63,14 @@ class TaskSerializer(serializers.ModelSerializer):
 
 class TaskActivitySerializer(serializers.ModelSerializer):
     actor_name = serializers.CharField(source='user.full_name', read_only=True)
+    task_title = serializers.CharField(source='task.title', read_only=True)
 
     class Meta:
         model = TaskActivityHistory
         fields = [
             'id',
             'task_id',
+            'task_title',
             'user_id',
             'actor_name',
             'action_type',
