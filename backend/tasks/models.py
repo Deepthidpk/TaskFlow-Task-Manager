@@ -37,6 +37,7 @@ class Task(models.Model):
         db_index=True,
     )
     completed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    reminder_sent_for_date = models.DateField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

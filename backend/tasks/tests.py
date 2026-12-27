@@ -1,5 +1,7 @@
 from datetime import timedelta
 from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -170,6 +172,23 @@ class TaskAndSecurityTests(APITestCase):
         self._auth_as(self.user_a)
         self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(TaskActivityHistory.objects.filter(task_id=task_id).count(), 0)
+
+    def test_send_due_reminders_day_before_and_no_duplicates(self):
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        Task.objects.create(user=self.user_a, title='Due Tomorrow Todo', status='To Do', priority='High', due_date=tomorrow)
+        Task.objects.create(user=self.user_a, title='Due Tomorrow Done', status='Done', due_date=tomorrow)
+        Task.objects.create(user=self.user_a, title='Due Later', status='To Do', due_date=tomorrow + timedelta(days=2))
+
+        call_command('send_due_reminders')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['usera@example.com'])
+        self.assertIn('Due Tomorrow Todo', mail.outbox[0].body)
+        self.assertNotIn('Due Tomorrow Done', mail.outbox[0].body)
+        self.assertNotIn('Due Later', mail.outbox[0].body)
+
+        # Running again on the same day should not send duplicate emails
+        call_command('send_due_reminders')
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_search_and_filter_tasks(self):
         self._auth_as(self.user_a)
