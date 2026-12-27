@@ -1,5 +1,16 @@
+import re
+from datetime import date
+from django.utils import timezone
 from rest_framework import serializers
 from .models import Task
+
+
+def _add_years(source_date, years):
+    try:
+        return source_date.replace(year=source_date.year + years)
+    except ValueError:
+        # Handle Feb 29 -> Feb 28 in non-leap year
+        return source_date.replace(month=2, day=28, year=source_date.year + years)
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -23,10 +34,28 @@ class TaskSerializer(serializers.ModelSerializer):
     def validate_title(self, value):
         cleaned = value.strip()
         if not cleaned:
-            raise serializers.ValidationError('Task title cannot be empty.')
-        if len(cleaned) < 2:
-            raise serializers.ValidationError('Task title must be at least 2 characters long.')
+            raise serializers.ValidationError('Task title is required.')
+        if len(cleaned) < 3:
+            raise serializers.ValidationError('Task title must be at least 3 characters long.')
+        if not re.search(r'[A-Za-z]', cleaned):
+            raise serializers.ValidationError('Task title must contain at least one letter.')
         return cleaned
 
     def validate_description(self, value):
-        return value.strip() if value else ''
+        cleaned = value.strip() if value else ''
+        if cleaned and len(cleaned) < 5:
+            raise serializers.ValidationError('Description must be at least 5 characters if provided.')
+        if len(cleaned) > 1000:
+            raise serializers.ValidationError('Description cannot exceed 1000 characters.')
+        return cleaned
+
+    def validate_due_date(self, value):
+        if value is None:
+            return value
+        today = timezone.localdate()
+        max_date = _add_years(today, 2)
+        if value < today:
+            raise serializers.ValidationError('Due date cannot be in the past.')
+        if value > max_date:
+            raise serializers.ValidationError('Due date must be within 2 years from today.')
+        return value

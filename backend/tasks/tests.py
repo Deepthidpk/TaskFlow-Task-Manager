@@ -67,6 +67,32 @@ class TaskAndSecurityTests(APITestCase):
         res = self.client.post(self.list_url, {'title': '   '}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_validation_rejects_past_and_far_future_due_dates(self):
+        self._auth_as(self.user_a)
+        today = timezone.localdate()
+
+        past_res = self.client.post(
+            self.list_url,
+            {
+                'title': 'Past Date Task',
+                'due_date': (today - timedelta(days=1)).isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(past_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('due_date', past_res.data)
+
+        far_res = self.client.post(
+            self.list_url,
+            {
+                'title': 'Far Future Task',
+                'due_date': (today + timedelta(days=735)).isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(far_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('due_date', far_res.data)
+
     def test_search_and_filter_tasks(self):
         self._auth_as(self.user_a)
         Task.objects.create(user=self.user_a, title='Design database schema', status='Done', priority='High')
