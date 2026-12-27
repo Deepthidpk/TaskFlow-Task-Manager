@@ -137,7 +137,7 @@ class TaskAndSecurityTests(APITestCase):
         # 2. Edit title & priority -> UPDATED events
         self.client.patch(
             detail_url,
-            {'title': 'Audit Log Task v2', 'priority': 'High'},
+            {'title': 'Audit Log Task Updated', 'priority': 'High'},
             format='json',
         )
         # 3. Status change -> STATUS_CHANGED
@@ -166,7 +166,7 @@ class TaskAndSecurityTests(APITestCase):
         feed_res = self.client.get(feed_url, {'action_type': 'COMPLETED'})
         self.assertEqual(feed_res.status_code, status.HTTP_200_OK)
         self.assertEqual(feed_res.data['count'], 1)
-        self.assertEqual(feed_res.data['results'][0]['task_title'], 'Audit Log Task v2')
+        self.assertEqual(feed_res.data['results'][0]['task_title'], 'Audit Log Task Updated')
 
         # 7. Task deletion cascades to activity records (no orphans)
         self._auth_as(self.user_a)

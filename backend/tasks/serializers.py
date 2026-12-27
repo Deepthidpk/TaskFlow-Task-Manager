@@ -35,11 +35,13 @@ class TaskSerializer(serializers.ModelSerializer):
         cleaned = value.strip()
         if not cleaned:
             raise serializers.ValidationError('Task title is required.')
+        if not re.fullmatch(r'[A-Za-z ]+', cleaned):
+            raise serializers.ValidationError(
+                'Only letters and spaces are allowed. Numbers and special characters are not allowed.'
+            )
         if len(cleaned) < 3:
             raise serializers.ValidationError('Task title must be at least 3 characters long.')
-        if not re.search(r'[A-Za-z]', cleaned):
-            raise serializers.ValidationError('Task title must contain at least one letter.')
-        return cleaned
+        return re.sub(r'\s+', ' ', cleaned)
 
     def validate_description(self, value):
         cleaned = value.strip() if value else ''

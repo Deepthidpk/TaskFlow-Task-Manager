@@ -37,9 +37,11 @@ function validateTaskField(name, value, minDate, maxDate) {
     case 'title': {
       const trimmed = (value || '').trim();
       if (!trimmed) return 'Task title is required.';
+      if (!/^[A-Za-z\s]+$/.test(value)) {
+        return 'Only letters and spaces are allowed. Numbers and special characters are not allowed.';
+      }
       if (trimmed.length < 3) return 'Task title must be at least 3 characters.';
       if (trimmed.length > 200) return 'Task title cannot exceed 200 characters.';
-      if (!/[A-Za-z]/.test(trimmed)) return 'Task title must contain at least one letter.';
       return '';
     }
     case 'description': {
