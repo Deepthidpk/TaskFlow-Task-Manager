@@ -11,6 +11,7 @@ import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
 import Kanban from './pages/Kanban';
+import Calendar from './pages/Calendar';
 import Profile from './pages/Profile';
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/tasks" element={<Tasks />} />
                 <Route path="/kanban" element={<Kanban />} />
+                <Route path="/calendar" element={<Calendar />} />
                 <Route path="/profile" element={<Profile />} />
               </Route>
             </Route>

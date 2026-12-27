@@ -70,7 +70,13 @@ function validateTaskField(name, value, minDate, maxDate) {
   }
 }
 
-export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }) {
+export default function TaskFormModal({
+  isOpen,
+  task = null,
+  defaultDueDate = '',
+  onClose,
+  onSubmit,
+}) {
   const isEditing = Boolean(task);
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
@@ -90,12 +96,15 @@ export default function TaskFormModal({ isOpen, task = null, onClose, onSubmit }
           status: task.status || 'To Do',
         });
       } else {
-        setForm(INITIAL_FORM);
+        setForm({
+          ...INITIAL_FORM,
+          due_date: defaultDueDate || '',
+        });
       }
       setErrors({});
       setServerError('');
     }
-  }, [isOpen, task]);
+  }, [isOpen, task, defaultDueDate]);
 
   if (!isOpen) return null;
 
