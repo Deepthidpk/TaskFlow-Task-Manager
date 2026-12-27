@@ -426,6 +426,7 @@ export default function Calendar() {
             {monthGrid.map((cell) => {
               const dayTasks = tasksByDate[cell.dateKey] || [];
               const isToday = cell.dateKey === todayKey;
+              const isPast = cell.dateKey < todayKey;
               const isSelected = cell.dateKey === selectedDateKey;
               const visibleTasks = dayTasks.slice(0, 2);
               const extraCount = dayTasks.length - visibleTasks.length;
@@ -463,19 +464,21 @@ export default function Calendar() {
                       {cell.dayNumber}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectDate(cell.dateKey, cell.isCurrentMonth);
-                        handleOpenCreateForDate(cell.dateKey);
-                      }}
-                      className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md items-center justify-center text-[#6F4E37] hover:bg-[#EAE0D2] transition-opacity"
-                      title={`Add task on ${cell.dateKey}`}
-                      aria-label={`Add task on ${cell.dateKey}`}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
+                    {!isPast && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectDate(cell.dateKey, cell.isCurrentMonth);
+                          handleOpenCreateForDate(cell.dateKey);
+                        }}
+                        className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md items-center justify-center text-[#6F4E37] hover:bg-[#EAE0D2] transition-opacity"
+                        title={`Add task on ${cell.dateKey}`}
+                        aria-label={`Add task on ${cell.dateKey}`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
 
                   {/* Mobile compact dots */}
@@ -541,6 +544,7 @@ export default function Calendar() {
           {weekDates.map((day) => {
             const dayTasks = tasksByDate[day.dateKey] || [];
             const isToday = day.dateKey === todayKey;
+            const isPast = day.dateKey < todayKey;
             const isSelected = day.dateKey === selectedDateKey;
 
             return (
@@ -575,19 +579,21 @@ export default function Calendar() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectDate(day.dateKey, true);
-                      handleOpenCreateForDate(day.dateKey);
-                    }}
-                    className="p-1.5 rounded-lg text-[#6F4E37] hover:bg-[#EAE0D2]/70 transition-colors"
-                    title={`Add task on ${day.dateKey}`}
-                    aria-label={`Add task on ${day.dateKey}`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+                  {!isPast && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectDate(day.dateKey, true);
+                        handleOpenCreateForDate(day.dateKey);
+                      }}
+                      className="p-1.5 rounded-lg text-[#6F4E37] hover:bg-[#EAE0D2]/70 transition-colors"
+                      title={`Add task on ${day.dateKey}`}
+                      aria-label={`Add task on ${day.dateKey}`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {dayTasks.length === 0 ? (
@@ -654,27 +660,31 @@ export default function Calendar() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleOpenCreateForDate(selectedDateKey)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Task for This Day
-          </button>
+          {selectedDateKey >= todayKey && (
+            <button
+              type="button"
+              onClick={() => handleOpenCreateForDate(selectedDateKey)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Task for This Day
+            </button>
+          )}
         </div>
 
         {selectedDayTasks.length === 0 ? (
           <div className="py-8 text-center">
             <p className="text-sm text-[#817366]">No tasks scheduled for this day.</p>
-            <button
-              type="button"
-              onClick={() => handleOpenCreateForDate(selectedDateKey)}
-              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5 text-[#6F4E37]" />
-              Create Task
-            </button>
+            {selectedDateKey >= todayKey && (
+              <button
+                type="button"
+                onClick={() => handleOpenCreateForDate(selectedDateKey)}
+                className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#6F4E37]" />
+                Create Task
+              </button>
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-[#E4D8C8]">
