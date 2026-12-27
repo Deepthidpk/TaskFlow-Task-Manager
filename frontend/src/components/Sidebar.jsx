@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Columns3,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -34,6 +35,12 @@ export default function Sidebar({ isOpen, onClose }) {
       to: '/tasks',
       icon: ListTodo,
       active: location.pathname === '/tasks' && !currentStatus,
+    },
+    {
+      label: 'Kanban Board',
+      to: '/kanban',
+      icon: Columns3,
+      active: location.pathname === '/kanban',
     },
     {
       label: 'To Do',
