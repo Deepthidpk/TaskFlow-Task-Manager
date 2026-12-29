@@ -4,6 +4,7 @@ import {
   Check,
   Edit3,
   FolderKanban,
+  ListPlus,
   Plus,
   Tag as TagIcon,
   Trash2,
@@ -50,6 +51,13 @@ export default function CategoriesTags() {
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'category'|'tag', item }
   const [deleting, setDeleting] = useState(false);
+
+  // Assign existing tasks modal
+  const [assignCat, setAssignCat] = useState(null);
+  const [allTasks, setAllTasks] = useState([]);
+  const [loadingTasks, setLoadingTasks] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState([]);
+  const [savingAssign, setSavingAssign] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -172,6 +180,62 @@ export default function CategoriesTags() {
       showToast(extractApiError(err, 'Failed to delete item.'), 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleOpenAssignModal = async (category) => {
+    setAssignCat(category);
+    setLoadingTasks(true);
+    try {
+      const collected = [];
+      let page = 1;
+      let hasNext = true;
+      while (hasNext) {
+        const data = await taskService.getTasks({ ordering: '-created_at', page });
+        collected.push(...(data.results || []));
+        hasNext = Boolean(data.next);
+        page += 1;
+      }
+      setAllTasks(collected);
+      setSelectedTaskIds(
+        collected.filter((t) => t.category?.id === category.id).map((t) => t.id)
+      );
+    } catch (err) {
+      showToast(extractApiError(err, 'Failed to load existing tasks.'), 'error');
+      setAssignCat(null);
+    } finally {
+      setLoadingTasks(false);
+    }
+  };
+
+  const handleToggleAssignTask = (taskId) => {
+    setSelectedTaskIds((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+  };
+
+  const handleSaveAssignTasks = async () => {
+    if (!assignCat) return;
+    setSavingAssign(true);
+    try {
+      const updates = [];
+      for (const task of allTasks) {
+        const wasInCategory = task.category?.id === assignCat.id;
+        const isNowSelected = selectedTaskIds.includes(task.id);
+        if (!wasInCategory && isNowSelected) {
+          updates.push(taskService.patchTask(task.id, { category_id: assignCat.id }));
+        } else if (wasInCategory && !isNowSelected) {
+          updates.push(taskService.patchTask(task.id, { category_id: null }));
+        }
+      }
+      await Promise.all(updates);
+      showToast(`Updated tasks in "${assignCat.name}".`, 'success');
+      setAssignCat(null);
+      await fetchAll();
+    } catch (err) {
+      showToast(extractApiError(err, 'Failed to update task categories.'), 'error');
+    } finally {
+      setSavingAssign(false);
     }
   };
 
@@ -316,9 +380,20 @@ export default function CategoriesTags() {
                       )}
                     </div>
                   </div>
-                  <span className="text-xs font-medium text-[#817366] shrink-0">
-                    {cat.task_count} {cat.task_count === 1 ? 'task' : 'tasks'}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-medium text-[#817366]">
+                      {cat.task_count} {cat.task_count === 1 ? 'task' : 'tasks'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAssignModal(cat)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#6F4E37] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+                      title={`Assign tasks to ${cat.name}`}
+                    >
+                      <ListPlus className="w-3.5 h-3.5" />
+                      Assign
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -357,6 +432,15 @@ export default function CategoriesTags() {
                       <span className="text-xs font-medium text-[#817366] mr-1">
                         {cat.task_count} {cat.task_count === 1 ? 'task' : 'tasks'}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAssignModal(cat)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#6F4E37] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+                        title={`Assign tasks to ${cat.name}`}
+                      >
+                        <ListPlus className="w-3.5 h-3.5" />
+                        Assign
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleStartEditCategory(cat)}
@@ -505,6 +589,106 @@ export default function CategoriesTags() {
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}
       />
+
+      {/* Assign Existing Tasks Modal */}
+      {assignCat && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#33251D]/40 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card-hover max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4D8C8]">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: assignCat.color }}
+                />
+                <h2 className="text-base font-semibold text-[#33251D]">
+                  Assign Tasks to {assignCat.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignCat(null)}
+                disabled={savingAssign}
+                className="text-[#817366] hover:text-[#33251D]"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1">
+              {loadingTasks ? (
+                <div className="py-10 flex flex-col items-center gap-2">
+                  <LoadingSpinner size="md" />
+                  <p className="text-xs text-[#817366]">Loading your tasks...</p>
+                </div>
+              ) : allTasks.length === 0 ? (
+                <p className="text-sm text-[#817366] text-center py-8">
+                  You don&apos;t have any tasks yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#E4D8C8] border border-[#E4D8C8] rounded-xl overflow-hidden">
+                  {allTasks.map((task) => {
+                    const checked = selectedTaskIds.includes(task.id);
+                    const otherCat =
+                      task.category && task.category.id !== assignCat.id
+                        ? task.category.name
+                        : null;
+                    return (
+                      <li key={task.id} className="bg-[#FFFDF9] hover:bg-[#F5F0E8]/60">
+                        <label className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => handleToggleAssignTask(task.id)}
+                              className="rounded border-[#D6C2A8] text-[#493323] focus:ring-[#6F4E37]"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-[#33251D] truncate">
+                                {task.title}
+                              </p>
+                              <p className="text-[11px] text-[#817366]">
+                                {task.status} · {task.priority}
+                                {otherCat ? ` · Currently in ${otherCat}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-[#F5F0E8]/60 border-t border-[#E4D8C8] flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setAssignCat(null)}
+                disabled={savingAssign}
+                className="px-4 py-2 text-sm font-medium text-[#33251D] bg-[#FFFDF9] border border-[#E4D8C8] rounded-lg hover:bg-[#F5F0E8]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveAssignTasks}
+                disabled={savingAssign || loadingTasks}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg disabled:opacity-60"
+              >
+                {savingAssign && (
+                  <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />
+                )}
+                Save Assignments
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
