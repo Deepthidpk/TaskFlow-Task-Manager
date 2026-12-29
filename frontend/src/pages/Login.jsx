@@ -8,6 +8,28 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 
 const REMEMBERED_EMAIL_KEY = 'taskflow_remembered_email';
 
+function validateField(name, value) {
+  switch (name) {
+    case 'email': {
+      const trimmed = value.trim();
+      if (!trimmed) return 'Email address is required.';
+      if (/\s/.test(trimmed)) return 'Email address cannot contain spaces.';
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)) {
+        return 'Please enter a valid email address (e.g., name@example.com).';
+      }
+      return '';
+    }
+    case 'password': {
+      if (!value) return 'Password is required.';
+      if (/\s/.test(value)) return 'Password cannot contain spaces.';
+      if (value.length < 8) return 'Password must be at least 8 characters long.';
+      return '';
+    }
+    default:
+      return '';
+  }
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -28,23 +50,27 @@ export default function Login() {
   const from = location.state?.from?.pathname || '/dashboard';
 
   const validate = () => {
-    const next = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      next.email = 'Please enter a valid email address.';
-    }
-    if (!form.password) {
-      next.password = 'Password is required.';
-    }
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    const next = {
+      email: validateField('email', form.email),
+      password: validateField('password', form.password),
+    };
+    const filtered = Object.fromEntries(Object.entries(next).filter(([, msg]) => Boolean(msg)));
+    setErrors(filtered);
+    return Object.keys(filtered).length === 0;
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
+    setServerError('');
+    const fieldError = validateField(name, value);
+    setErrors((prev) => ({ ...prev, [name]: fieldError }));
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    const fieldError = validateField(name, value);
+    setErrors((prev) => ({ ...prev, [name]: fieldError }));
   };
 
   const handleSubmit = async (e) => {
@@ -113,6 +139,7 @@ export default function Login() {
                 autoComplete="email"
                 value={form.email}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 placeholder="you@example.com"
                 className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                   errors.email
@@ -135,6 +162,7 @@ export default function Login() {
                   autoComplete="current-password"
                   value={form.password}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   placeholder="Enter your password"
                   className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
                     errors.password
