@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Calendar,
   Check,
   Edit3,
+  Eye,
   FolderKanban,
   ListPlus,
   Plus,
@@ -27,6 +29,45 @@ const COLOR_PRESETS = [
   '#7A5C61',
 ];
 
+function validateCategoryName(value) {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return 'Category name is required.';
+  if (!/^[A-Za-z\s]+$/.test(value)) {
+    return 'Only letters and spaces are allowed. Numbers and special characters are not allowed.';
+  }
+  if (trimmed.length < 2) return 'Category name must be at least 2 characters.';
+  if (trimmed.length > 60) return 'Category name cannot exceed 60 characters.';
+  return '';
+}
+
+function validateCategoryDesc(value) {
+  const trimmed = (value || '').trim();
+  if (trimmed && trimmed.length < 3) return 'Description must be at least 3 characters if provided.';
+  if (trimmed.length > 250) return 'Description cannot exceed 250 characters.';
+  return '';
+}
+
+function validateTagName(value) {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return 'Tag name is required.';
+  if (!/^[A-Za-z\s]+$/.test(value)) {
+    return 'Only letters and spaces are allowed. Numbers and special characters are not allowed.';
+  }
+  if (trimmed.length < 2) return 'Tag name must be at least 2 characters.';
+  if (trimmed.length > 40) return 'Tag name cannot exceed 40 characters.';
+  return '';
+}
+
+function formatDueDate(dateStr) {
+  if (!dateStr) return 'No due date';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export default function CategoriesTags() {
   const { showToast } = useToast();
 
@@ -39,18 +80,26 @@ export default function CategoriesTags() {
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
   const [catColor, setCatColor] = useState('#6F4E37');
+  const [catErrors, setCatErrors] = useState({});
   const [editingCat, setEditingCat] = useState(null);
   const [savingCat, setSavingCat] = useState(false);
 
   // Tag form state
   const [tagName, setTagName] = useState('');
+  const [tagError, setTagError] = useState('');
   const [editingTag, setEditingTag] = useState(null);
   const [editingTagName, setEditingTagName] = useState('');
+  const [editTagError, setEditTagError] = useState('');
   const [savingTag, setSavingTag] = useState(false);
 
   // Delete confirmation
-  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'category'|'tag', item }
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // View category tasks modal
+  const [viewCat, setViewCat] = useState(null);
+  const [viewTasks, setViewTasks] = useState([]);
+  const [loadingViewTasks, setLoadingViewTasks] = useState(false);
 
   // Assign existing tasks modal
   const [assignCat, setAssignCat] = useState(null);
@@ -85,6 +134,7 @@ export default function CategoriesTags() {
     setCatName('');
     setCatDesc('');
     setCatColor('#6F4E37');
+    setCatErrors({});
   };
 
   const handleStartEditCategory = (cat) => {
@@ -92,20 +142,22 @@ export default function CategoriesTags() {
     setCatName(cat.name);
     setCatDesc(cat.description || '');
     setCatColor(cat.color || '#6F4E37');
+    setCatErrors({});
   };
 
   const handleSaveCategory = async (e) => {
     e.preventDefault();
-    const trimmed = catName.trim();
-    if (trimmed.length < 2) {
-      showToast('Category name must be at least 2 characters.', 'error');
+    const nameErr = validateCategoryName(catName);
+    const descErr = validateCategoryDesc(catDesc);
+    if (nameErr || descErr) {
+      setCatErrors({ name: nameErr, description: descErr });
       return;
     }
 
     setSavingCat(true);
     try {
       const payload = {
-        name: trimmed,
+        name: catName.trim().replace(/\s+/g, ' '),
         description: catDesc.trim(),
         color: catColor,
       };
@@ -119,7 +171,8 @@ export default function CategoriesTags() {
       resetCategoryForm();
       await fetchAll();
     } catch (err) {
-      showToast(extractApiError(err, 'Failed to save category.'), 'error');
+      const msg = extractApiError(err, 'Failed to save category.');
+      setCatErrors({ name: msg });
     } finally {
       setSavingCat(false);
     }
@@ -127,39 +180,43 @@ export default function CategoriesTags() {
 
   const handleCreateTag = async (e) => {
     e.preventDefault();
-    const trimmed = tagName.trim();
-    if (trimmed.length < 2) {
-      showToast('Tag name must be at least 2 characters.', 'error');
+    const errMsg = validateTagName(tagName);
+    if (errMsg) {
+      setTagError(errMsg);
       return;
     }
 
     setSavingTag(true);
     try {
-      await taskService.createTag({ name: trimmed });
+      await taskService.createTag({ name: tagName.trim().replace(/\s+/g, ' ') });
       setTagName('');
+      setTagError('');
       showToast('Tag created successfully.', 'success');
       await fetchAll();
     } catch (err) {
-      showToast(extractApiError(err, 'Failed to create tag.'), 'error');
+      setTagError(extractApiError(err, 'Failed to create tag.'));
     } finally {
       setSavingTag(false);
     }
   };
 
   const handleSaveTagEdit = async (tag) => {
-    const trimmed = editingTagName.trim();
-    if (trimmed.length < 2) {
-      showToast('Tag name must be at least 2 characters.', 'error');
+    const errMsg = validateTagName(editingTagName);
+    if (errMsg) {
+      setEditTagError(errMsg);
       return;
     }
     try {
-      await taskService.updateTag(tag.id, { name: trimmed });
+      await taskService.updateTag(tag.id, {
+        name: editingTagName.trim().replace(/\s+/g, ' '),
+      });
       setEditingTag(null);
       setEditingTagName('');
+      setEditTagError('');
       showToast('Tag updated successfully.', 'success');
       await fetchAll();
     } catch (err) {
-      showToast(extractApiError(err, 'Failed to update tag.'), 'error');
+      setEditTagError(extractApiError(err, 'Failed to update tag.'));
     }
   };
 
@@ -180,6 +237,32 @@ export default function CategoriesTags() {
       showToast(extractApiError(err, 'Failed to delete item.'), 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleOpenViewModal = async (category) => {
+    setViewCat(category);
+    setLoadingViewTasks(true);
+    try {
+      const collected = [];
+      let page = 1;
+      let hasNext = true;
+      while (hasNext) {
+        const data = await taskService.getTasks({
+          category: String(category.id),
+          ordering: '-created_at',
+          page,
+        });
+        collected.push(...(data.results || []));
+        hasNext = Boolean(data.next);
+        page += 1;
+      }
+      setViewTasks(collected);
+    } catch (err) {
+      showToast(extractApiError(err, 'Failed to load category tasks.'), 'error');
+      setViewCat(null);
+    } finally {
+      setLoadingViewTasks(false);
     }
   };
 
@@ -288,6 +371,7 @@ export default function CategoriesTags() {
           <form
             onSubmit={handleSaveCategory}
             className="p-4 rounded-xl bg-[#F5F0E8] border border-[#E4D8C8] space-y-3"
+            noValidate
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6F4E37]">
@@ -304,22 +388,50 @@ export default function CategoriesTags() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                placeholder="Category name"
-                maxLength={60}
-                className="h-9 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#FFFDF9] text-[#33251D] placeholder:text-[#B5A89B] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
-              />
-              <input
-                type="text"
-                value={catDesc}
-                onChange={(e) => setCatDesc(e.target.value)}
-                placeholder="Short description (optional)"
-                className="h-9 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#FFFDF9] text-[#33251D] placeholder:text-[#B5A89B] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+              <div>
+                <input
+                  type="text"
+                  value={catName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCatName(val);
+                    setCatErrors((prev) => ({ ...prev, name: validateCategoryName(val) }));
+                  }}
+                  placeholder="Category name"
+                  maxLength={60}
+                  className={`w-full h-9 px-3 text-sm rounded-lg border bg-[#FFFDF9] text-[#33251D] placeholder:text-[#B5A89B] focus:outline-none focus:ring-2 ${
+                    catErrors.name
+                      ? 'border-red-500 focus:ring-red-500/20'
+                      : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15'
+                  }`}
+                />
+                {catErrors.name && (
+                  <p className="mt-1 text-xs text-red-600">{catErrors.name}</p>
+                )}
+              </div>
+
+              <div>
+                <input
+                  type="text"
+                  value={catDesc}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCatDesc(val);
+                    setCatErrors((prev) => ({ ...prev, description: validateCategoryDesc(val) }));
+                  }}
+                  placeholder="Short description (optional)"
+                  maxLength={250}
+                  className={`w-full h-9 px-3 text-sm rounded-lg border bg-[#FFFDF9] text-[#33251D] placeholder:text-[#B5A89B] focus:outline-none focus:ring-2 ${
+                    catErrors.description
+                      ? 'border-red-500 focus:ring-red-500/20'
+                      : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15'
+                  }`}
+                />
+                {catErrors.description && (
+                  <p className="mt-1 text-xs text-red-600">{catErrors.description}</p>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -380,10 +492,16 @@ export default function CategoriesTags() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-medium text-[#817366]">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenViewModal(cat)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+                      title={`View tasks in ${cat.name}`}
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#6F4E37]" />
                       {cat.task_count} {cat.task_count === 1 ? 'task' : 'tasks'}
-                    </span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleOpenAssignModal(cat)}
@@ -428,10 +546,16 @@ export default function CategoriesTags() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-medium text-[#817366] mr-1">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenViewModal(cat)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#33251D] bg-[#F5F0E8] hover:bg-[#EAE0D2] border border-[#E4D8C8] rounded-lg transition-colors"
+                        title={`View tasks in ${cat.name}`}
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#6F4E37]" />
                         {cat.task_count} {cat.task_count === 1 ? 'task' : 'tasks'}
-                      </span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleOpenAssignModal(cat)}
@@ -474,23 +598,34 @@ export default function CategoriesTags() {
             <h2 className="text-base font-semibold text-[#33251D]">Tags ({tags.length})</h2>
           </div>
 
-          <form onSubmit={handleCreateTag} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={tagName}
-              onChange={(e) => setTagName(e.target.value)}
-              placeholder="New tag name (e.g., Urgent)"
-              maxLength={40}
-              className="flex-1 h-9 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
-            />
-            <button
-              type="submit"
-              disabled={savingTag}
-              className="h-9 inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors disabled:opacity-60 shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Tag
-            </button>
+          <form onSubmit={handleCreateTag} className="space-y-1.5" noValidate>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={tagName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTagName(val);
+                  setTagError(validateTagName(val));
+                }}
+                placeholder="New tag name (e.g., Urgent)"
+                maxLength={40}
+                className={`flex-1 h-9 px-3 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 ${
+                  tagError
+                    ? 'border-red-500 focus:ring-red-500/20'
+                    : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15'
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={savingTag}
+                className="h-9 inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors disabled:opacity-60 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Tag
+              </button>
+            </div>
+            {tagError && <p className="text-xs text-red-600">{tagError}</p>}
           </form>
 
           {tags.length === 0 ? (
@@ -507,30 +642,42 @@ export default function CategoriesTags() {
                     className="px-4 py-3 bg-[#FFFDF9] flex items-center justify-between gap-2"
                   >
                     {isEditing ? (
-                      <div className="flex items-center gap-2 flex-1">
-                        <input
-                          type="text"
-                          value={editingTagName}
-                          onChange={(e) => setEditingTagName(e.target.value)}
-                          maxLength={40}
-                          className="flex-1 h-8 px-2.5 text-xs rounded-md border border-[#A07855] bg-[#FFFDF9] text-[#33251D] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleSaveTagEdit(tag)}
-                          className="p-1.5 rounded-md text-[#4D6B53] hover:bg-[#EEF3EE]"
-                          aria-label="Save tag"
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingTag(null)}
-                          className="p-1.5 rounded-md text-[#817366] hover:bg-[#F5F0E8]"
-                          aria-label="Cancel tag edit"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={editingTagName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setEditingTagName(val);
+                              setEditTagError(validateTagName(val));
+                            }}
+                            maxLength={40}
+                            className={`flex-1 h-8 px-2.5 text-xs rounded-md border bg-[#FFFDF9] text-[#33251D] focus:outline-none ${
+                              editTagError ? 'border-red-500' : 'border-[#A07855]'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveTagEdit(tag)}
+                            className="p-1.5 rounded-md text-[#4D6B53] hover:bg-[#EEF3EE]"
+                            aria-label="Save tag"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTag(null);
+                              setEditTagError('');
+                            }}
+                            className="p-1.5 rounded-md text-[#817366] hover:bg-[#F5F0E8]"
+                            aria-label="Cancel tag edit"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        {editTagError && <p className="text-xs text-red-600">{editTagError}</p>}
                       </div>
                     ) : (
                       <>
@@ -548,6 +695,7 @@ export default function CategoriesTags() {
                             onClick={() => {
                               setEditingTag(tag);
                               setEditingTagName(tag.name);
+                              setEditTagError('');
                             }}
                             className="p-1.5 rounded-lg text-[#817366] hover:text-[#493323] hover:bg-[#EAE0D2]/60"
                             title="Edit tag"
@@ -589,6 +737,115 @@ export default function CategoriesTags() {
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}
       />
+
+      {/* View Category Tasks Modal */}
+      {viewCat && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#33251D]/40 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card-hover max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4D8C8]">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: viewCat.color }}
+                />
+                <h2 className="text-base font-semibold text-[#33251D]">
+                  Tasks in {viewCat.name} ({viewTasks.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewCat(null)}
+                className="text-[#817366] hover:text-[#33251D]"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1">
+              {loadingViewTasks ? (
+                <div className="py-10 flex flex-col items-center gap-2">
+                  <LoadingSpinner size="md" />
+                  <p className="text-xs text-[#817366]">Loading tasks...</p>
+                </div>
+              ) : viewTasks.length === 0 ? (
+                <div className="py-10 text-center rounded-xl border border-dashed border-[#D6C2A8]">
+                  <p className="text-sm text-[#817366]">
+                    No tasks assigned to &ldquo;{viewCat.name}&rdquo; yet.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-[#E4D8C8] border border-[#E4D8C8] rounded-xl overflow-hidden">
+                  {viewTasks.map((task) => (
+                    <li key={task.id} className="px-4 py-3 bg-[#FFFDF9]">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={`text-sm font-semibold truncate ${
+                            task.status === 'Done'
+                              ? 'line-through text-[#817366]'
+                              : 'text-[#33251D]'
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#EAE0D2]/70 text-[#6F4E37] shrink-0">
+                          {task.status}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#817366]">
+                        <span>{task.priority} Priority</span>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {formatDueDate(task.due_date)}
+                        </span>
+                      </div>
+                      {task.tags?.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {task.tags.map((tag) => (
+                            <span
+                              key={tag.id}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F5F0E8] border border-[#E4D8C8] text-[#6F4E37]"
+                            >
+                              #{tag.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-[#F5F0E8]/60 border-t border-[#E4D8C8] flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewCat;
+                  setViewCat(null);
+                  handleOpenAssignModal(target);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#6F4E37] bg-[#FFFDF9] hover:bg-[#EAE0D2]/60 border border-[#E4D8C8] rounded-lg transition-colors"
+              >
+                <ListPlus className="w-3.5 h-3.5" />
+                Assign / Manage Tasks
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewCat(null)}
+                className="px-4 py-2 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Assign Existing Tasks Modal */}
       {assignCat && (

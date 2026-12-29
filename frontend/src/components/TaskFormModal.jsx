@@ -176,6 +176,14 @@ export default function TaskFormModal({
 
   const handleQuickCreateCategory = async () => {
     const trimmed = newCatName.trim();
+    if (!trimmed) {
+      setServerError('Category name is required.');
+      return;
+    }
+    if (!/^[A-Za-z\s]+$/.test(newCatName)) {
+      setServerError('Category name: only letters and spaces are allowed.');
+      return;
+    }
     if (trimmed.length < 2) {
       setServerError('Category name must be at least 2 characters.');
       return;
@@ -197,6 +205,14 @@ export default function TaskFormModal({
 
   const handleQuickCreateTag = async () => {
     const trimmed = newTagName.trim();
+    if (!trimmed) {
+      setServerError('Tag name is required.');
+      return;
+    }
+    if (!/^[A-Za-z\s]+$/.test(newTagName)) {
+      setServerError('Tag name: only letters and spaces are allowed.');
+      return;
+    }
     if (trimmed.length < 2) {
       setServerError('Tag name must be at least 2 characters.');
       return;

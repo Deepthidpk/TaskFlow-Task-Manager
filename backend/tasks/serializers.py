@@ -35,7 +35,13 @@ class CategorySerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'is_default', 'task_count', 'created_at', 'updated_at']
 
     def validate_name(self, value):
-        cleaned = re.sub(r'\s+', ' ', value.strip())
+        cleaned = re.sub(r'\s+', ' ', (value or '').strip())
+        if not cleaned:
+            raise serializers.ValidationError('Category name is required.')
+        if not re.fullmatch(r'[A-Za-z ]+', cleaned):
+            raise serializers.ValidationError(
+                'Only letters and spaces are allowed. Numbers and special characters are not allowed.'
+            )
         if len(cleaned) < 2:
             raise serializers.ValidationError('Category name must be at least 2 characters long.')
         if len(cleaned) > 60:
@@ -57,7 +63,12 @@ class CategorySerializer(serializers.ModelSerializer):
         return cleaned.upper()
 
     def validate_description(self, value):
-        return value.strip() if value else ''
+        cleaned = value.strip() if value else ''
+        if cleaned and len(cleaned) < 3:
+            raise serializers.ValidationError('Description must be at least 3 characters if provided.')
+        if len(cleaned) > 250:
+            raise serializers.ValidationError('Description cannot exceed 250 characters.')
+        return cleaned
 
 
 class TagSummarySerializer(serializers.ModelSerializer):
@@ -75,7 +86,13 @@ class TagSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'task_count', 'created_at', 'updated_at']
 
     def validate_name(self, value):
-        cleaned = re.sub(r'\s+', ' ', value.strip())
+        cleaned = re.sub(r'\s+', ' ', (value or '').strip())
+        if not cleaned:
+            raise serializers.ValidationError('Tag name is required.')
+        if not re.fullmatch(r'[A-Za-z ]+', cleaned):
+            raise serializers.ValidationError(
+                'Only letters and spaces are allowed. Numbers and special characters are not allowed.'
+            )
         if len(cleaned) < 2:
             raise serializers.ValidationError('Tag name must be at least 2 characters long.')
         if len(cleaned) > 40:
