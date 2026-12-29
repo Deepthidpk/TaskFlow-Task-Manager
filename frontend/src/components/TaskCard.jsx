@@ -79,6 +79,30 @@ export default function TaskCard({
               <Calendar className="w-3.5 h-3.5" />
               {formatDate(task.due_date)}
             </span>
+
+            {task.category && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] border border-[#E4D8C8] text-[#33251D]">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: task.category.color || '#6F4E37' }}
+                />
+                {task.category.name}
+              </span>
+            )}
+
+            {task.tags?.slice(0, 3).map((tag) => (
+              <span
+                key={tag.id}
+                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#EAE0D2]/60 text-[#6F4E37]"
+              >
+                #{tag.name}
+              </span>
+            ))}
+            {task.tags?.length > 3 && (
+              <span className="text-[11px] font-medium text-[#817366]">
+                +{task.tags.length - 3}
+              </span>
+            )}
           </div>
         </div>
 

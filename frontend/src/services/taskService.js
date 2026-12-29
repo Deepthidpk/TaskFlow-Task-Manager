@@ -58,4 +58,42 @@ export const taskService = {
     const { data } = await api.get('/activity/', { params: cleanParams });
     return data;
   },
+
+  async getCategories() {
+    const { data } = await api.get('/categories/');
+    return data;
+  },
+
+  async createCategory(payload) {
+    const { data } = await api.post('/categories/', payload);
+    return data;
+  },
+
+  async updateCategory(id, payload) {
+    const { data } = await api.patch(`/categories/${id}/`, payload);
+    return data;
+  },
+
+  async deleteCategory(id) {
+    await api.delete(`/categories/${id}/`);
+  },
+
+  async getTags() {
+    const { data } = await api.get('/tags/');
+    return data;
+  },
+
+  async createTag(payload) {
+    const { data } = await api.post('/tags/', payload);
+    return data;
+  },
+
+  async updateTag(id, payload) {
+    const { data } = await api.patch(`/tags/${id}/`, payload);
+    return data;
+  },
+
+  async deleteTag(id) {
+    await api.delete(`/tags/${id}/`);
+  },
 };

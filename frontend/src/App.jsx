@@ -14,6 +14,7 @@ import Kanban from './pages/Kanban';
 import Calendar from './pages/Calendar';
 import Analytics from './pages/Analytics';
 import ActivityHistory from './pages/ActivityHistory';
+import CategoriesTags from './pages/CategoriesTags';
 import Profile from './pages/Profile';
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/analytics" element={<Analytics />} />
                 <Route path="/activity" element={<ActivityHistory />} />
+                <Route path="/categories-tags" element={<CategoriesTags />} />
                 <Route path="/profile" element={<Profile />} />
               </Route>
             </Route>

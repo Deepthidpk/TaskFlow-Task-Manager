@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { LoadingSpinner } from './LoadingSpinner';
 import { extractApiError, extractFieldErrors } from '../services/api';
+import { taskService } from '../services/taskService';
 
 const INITIAL_FORM = {
   title: '',
@@ -9,6 +10,8 @@ const INITIAL_FORM = {
   due_date: '',
   priority: 'Medium',
   status: 'To Do',
+  category_id: '',
+  tag_ids: [],
 };
 
 const VALID_PRIORITIES = ['Low', 'Medium', 'High'];
@@ -85,27 +88,54 @@ export default function TaskFormModal({
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
+  const [showNewCat, setShowNewCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  const [newTagName, setNewTagName] = useState('');
+  const [creatingTag, setCreatingTag] = useState(false);
+
   const { minDate, maxDate } = getDateBounds();
 
   useEffect(() => {
-    if (isOpen) {
-      if (task) {
-        setForm({
-          title: task.title || '',
-          description: task.description || '',
-          due_date: task.due_date || '',
-          priority: task.priority || 'Medium',
-          status: task.status || 'To Do',
-        });
-      } else {
-        setForm({
-          ...INITIAL_FORM,
-          due_date: defaultDueDate || '',
-        });
-      }
-      setErrors({});
-      setServerError('');
+    if (!isOpen) return;
+
+    let active = true;
+    Promise.all([taskService.getCategories(), taskService.getTags()])
+      .then(([catsData, tagsData]) => {
+        if (!active) return;
+        setCategories(catsData || []);
+        setTags(tagsData || []);
+      })
+      .catch(() => {});
+
+    if (task) {
+      setForm({
+        title: task.title || '',
+        description: task.description || '',
+        due_date: task.due_date || '',
+        priority: task.priority || 'Medium',
+        status: task.status || 'To Do',
+        category_id: task.category?.id ? String(task.category.id) : '',
+        tag_ids: (task.tags || []).map((t) => t.id),
+      });
+    } else {
+      setForm({
+        ...INITIAL_FORM,
+        due_date: defaultDueDate || '',
+      });
     }
+    setErrors({});
+    setServerError('');
+    setShowNewCat(false);
+    setNewCatName('');
+    setNewTagName('');
+
+    return () => {
+      active = false;
+    };
   }, [isOpen, task, defaultDueDate]);
 
   if (!isOpen) return null;
@@ -132,6 +162,62 @@ export default function TaskFormModal({
     setErrors((prev) => ({ ...prev, [name]: fieldMsg }));
   };
 
+  const handleToggleTag = (tagId) => {
+    setForm((prev) => {
+      const exists = prev.tag_ids.includes(tagId);
+      return {
+        ...prev,
+        tag_ids: exists
+          ? prev.tag_ids.filter((id) => id !== tagId)
+          : [...prev.tag_ids, tagId],
+      };
+    });
+  };
+
+  const handleQuickCreateCategory = async () => {
+    const trimmed = newCatName.trim();
+    if (trimmed.length < 2) {
+      setServerError('Category name must be at least 2 characters.');
+      return;
+    }
+    setCreatingCat(true);
+    setServerError('');
+    try {
+      const created = await taskService.createCategory({ name: trimmed, color: '#6F4E37' });
+      setCategories((prev) => [...prev, created]);
+      setForm((prev) => ({ ...prev, category_id: String(created.id) }));
+      setNewCatName('');
+      setShowNewCat(false);
+    } catch (err) {
+      setServerError(extractApiError(err, 'Failed to create category.'));
+    } finally {
+      setCreatingCat(false);
+    }
+  };
+
+  const handleQuickCreateTag = async () => {
+    const trimmed = newTagName.trim();
+    if (trimmed.length < 2) {
+      setServerError('Tag name must be at least 2 characters.');
+      return;
+    }
+    setCreatingTag(true);
+    setServerError('');
+    try {
+      const created = await taskService.createTag({ name: trimmed });
+      setTags((prev) => [...prev, created]);
+      setForm((prev) => ({
+        ...prev,
+        tag_ids: prev.tag_ids.includes(created.id) ? prev.tag_ids : [...prev.tag_ids, created.id],
+      }));
+      setNewTagName('');
+    } catch (err) {
+      setServerError(extractApiError(err, 'Failed to create tag.'));
+    } finally {
+      setCreatingTag(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError('');
@@ -145,6 +231,8 @@ export default function TaskFormModal({
         due_date: form.due_date || null,
         priority: form.priority,
         status: form.status,
+        category_id: form.category_id ? Number(form.category_id) : null,
+        tag_ids: form.tag_ids,
       });
       onClose();
     } catch (err) {
@@ -160,14 +248,16 @@ export default function TaskFormModal({
     }
   };
 
+  const selectedTags = tags.filter((t) => form.tag_ids.includes(t.id));
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#33251D]/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card-hover max-w-lg w-full overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4D8C8]">
+      <div className="bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card-hover max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4D8C8] shrink-0">
           <h2 className="text-base font-semibold text-[#33251D]">
             {isEditing ? 'Edit Task' : 'Add Task'}
           </h2>
@@ -182,7 +272,7 @@ export default function TaskFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto" noValidate>
           {serverError && (
             <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
               {serverError}
@@ -216,11 +306,11 @@ export default function TaskFormModal({
             <textarea
               id="task-description"
               name="description"
-              rows={3}
+              rows={2}
               value={form.description}
               onChange={handleChange}
               placeholder="Optional notes or details..."
-              className={`w-full px-3.5 py-2.5 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors resize-none ${
+              className={`w-full px-3.5 py-2 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors resize-none ${
                 errors.description
                   ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                   : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
@@ -264,19 +354,12 @@ export default function TaskFormModal({
                 name="priority"
                 value={form.priority}
                 onChange={handleChange}
-                className={`w-full h-10 px-3 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
-                  errors.priority
-                    ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                    : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
-                }`}
+                className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
               </select>
-              {errors.priority && (
-                <p className="mt-1 text-xs text-red-600">{errors.priority}</p>
-              )}
             </div>
 
             <div>
@@ -288,17 +371,133 @@ export default function TaskFormModal({
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                className={`w-full h-10 px-3 text-sm rounded-lg border bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 transition-colors ${
-                  errors.status
-                    ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                    : 'border-[#E4D8C8] focus:ring-[#6F4E37]/15 focus:border-[#A07855]'
-                }`}
+                className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
               >
                 <option value="To Do">To Do</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Done">Done</option>
               </select>
-              {errors.status && <p className="mt-1 text-xs text-red-600">{errors.status}</p>}
+            </div>
+          </div>
+
+          {/* Category */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="task-category" className="block text-sm font-medium text-[#33251D]">
+                Category
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowNewCat((prev) => !prev)}
+                className="text-xs font-medium text-[#6F4E37] hover:text-[#493323]"
+              >
+                {showNewCat ? 'Cancel' : '+ New Category'}
+              </button>
+            </div>
+
+            {showNewCat ? (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="New category name..."
+                  maxLength={60}
+                  className="flex-1 h-9 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleQuickCreateCategory}
+                  disabled={creatingCat}
+                  className="h-9 px-3 text-xs font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg disabled:opacity-60"
+                >
+                  {creatingCat ? 'Adding...' : 'Add'}
+                </button>
+              </div>
+            ) : (
+              <select
+                id="task-category"
+                name="category_id"
+                value={form.category_id}
+                onChange={handleChange}
+                className="w-full h-10 px-3 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
+              >
+                <option value="">Uncategorized</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Tags */}
+          <div>
+            <label className="block text-sm font-medium text-[#33251D] mb-1.5">Tags</label>
+
+            {selectedTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {selectedTags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#493323] text-[#FFFDF9]"
+                  >
+                    {tag.name}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTag(tag.id)}
+                      className="hover:text-[#EAE0D2]"
+                      aria-label={`Remove tag ${tag.name}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {tags
+                  .filter((t) => !form.tag_ids.includes(t.id))
+                  .map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => handleToggleTag(tag.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] hover:bg-[#EAE0D2] text-[#6F4E37] border border-[#E4D8C8] transition-colors"
+                    >
+                      <Plus className="w-3 h-3" />
+                      {tag.name}
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newTagName}
+                onChange={(e) => setNewTagName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleQuickCreateTag();
+                  }
+                }}
+                placeholder="Create a new tag..."
+                maxLength={40}
+                className="flex-1 h-9 px-3 text-xs rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] placeholder:text-[#B5A89B] focus:bg-[#FFFDF9] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleQuickCreateTag}
+                disabled={creatingTag || !newTagName.trim()}
+                className="h-9 px-3 text-xs font-semibold text-[#33251D] bg-[#EAE0D2] hover:bg-[#D6C2A8] rounded-lg transition-colors disabled:opacity-50"
+              >
+                {creatingTag ? 'Adding...' : 'Add Tag'}
+              </button>
             </div>
           </div>
 
@@ -316,7 +515,9 @@ export default function TaskFormModal({
               disabled={submitting}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#FFFDF9] bg-[#493323] rounded-lg hover:bg-[#33251D] transition-colors disabled:opacity-60"
             >
-              {submitting && <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />}
+              {submitting && (
+                <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />
+              )}
               {isEditing ? 'Save Changes' : 'Add Task'}
             </button>
           </div>

@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
-from .models import Task, TaskActivityHistory
+from .models import Category, Tag, Task, TaskActivityHistory
 
 User = get_user_model()
 
@@ -189,6 +189,91 @@ class TaskAndSecurityTests(APITestCase):
         # Running again on the same day should not send duplicate emails
         call_command('send_due_reminders')
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_categories_tags_crud_filtering_and_isolation(self):
+        cat_list_url = reverse('category-list')
+        tag_list_url = reverse('tag-list')
+
+        self._auth_as(self.user_a)
+        # 1. Default categories initialized idempotently
+        cats_res = self.client.get(cat_list_url)
+        self.assertEqual(cats_res.status_code, status.HTTP_200_OK)
+        names = [c['name'] for c in cats_res.data]
+        self.assertEqual(set(names), {'Work', 'Personal', 'Study', 'Projects'})
+
+        # Calling again does not duplicate
+        cats_res2 = self.client.get(cat_list_url)
+        self.assertEqual(len(cats_res2.data), 4)
+
+        # Cannot delete default category
+        work_cat = next(c for c in cats_res.data if c['name'] == 'Work')
+        self.assertEqual(
+            self.client.delete(reverse('category-detail', args=[work_cat['id']])).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # 2. Custom category create, duplicate check, edit
+        custom_res = self.client.post(
+            cat_list_url,
+            {'name': 'Research', 'description': 'Deep dives', 'color': '#493323'},
+            format='json',
+        )
+        self.assertEqual(custom_res.status_code, status.HTTP_201_CREATED)
+        custom_cat_id = custom_res.data['id']
+        dup_cat = self.client.post(cat_list_url, {'name': 'research'}, format='json')
+        self.assertEqual(dup_cat.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # 3. Create multiple tags & prevent duplicates
+        t1 = self.client.post(tag_list_url, {'name': 'Documentation'}, format='json').data
+        t2 = self.client.post(tag_list_url, {'name': 'Important'}, format='json').data
+        self.assertEqual(
+            self.client.post(tag_list_url, {'name': 'important'}, format='json').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # 4. Create task with category & multiple tags
+        task_res = self.client.post(
+            self.list_url,
+            {
+                'title': 'Complete Project Docs',
+                'priority': 'High',
+                'status': 'To Do',
+                'category_id': custom_cat_id,
+                'tag_ids': [t1['id'], t2['id']],
+            },
+            format='json',
+        )
+        self.assertEqual(task_res.status_code, status.HTTP_201_CREATED)
+        task_id = task_res.data['id']
+        self.assertEqual(task_res.data['category']['name'], 'Research')
+        self.assertEqual({t['name'] for t in task_res.data['tags']}, {'Documentation', 'Important'})
+
+        # 5. Filter by category + tag + status
+        filtered = self.client.get(
+            self.list_url,
+            {'category': str(custom_cat_id), 'tag': str(t1['id']), 'status': 'To Do'},
+        )
+        self.assertEqual(filtered.data['count'], 1)
+
+        # 6. Deleting custom category sets task.category to NULL without deleting task
+        del_cat = self.client.delete(reverse('category-detail', args=[custom_cat_id]))
+        self.assertEqual(del_cat.status_code, status.HTTP_204_NO_CONTENT)
+        task_after = self.client.get(reverse('task-detail', args=[task_id])).data
+        self.assertIsNone(task_after['category'])
+        self.assertEqual(len(task_after['tags']), 2)
+
+        # 7. Multi-user isolation: User B cannot assign or access User A's tags
+        self._auth_as(self.user_b)
+        self.assertEqual(
+            self.client.get(reverse('tag-detail', args=[t1['id']])).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        bad_task = self.client.post(
+            self.list_url,
+            {'title': 'Steal Tag Task', 'tag_ids': [t1['id']]},
+            format='json',
+        )
+        self.assertEqual(bad_task.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_search_and_filter_tasks(self):
         self._auth_as(self.user_a)

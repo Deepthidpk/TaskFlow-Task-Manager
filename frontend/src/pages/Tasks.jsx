@@ -26,6 +26,10 @@ export default function Tasks() {
   const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [priorityFilter, setPriorityFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
   const [ordering, setOrdering] = useState('-created_at');
   const [viewMode, setViewMode] = useState('list');
 
@@ -46,6 +50,15 @@ export default function Tasks() {
     setPage(1);
   }, [searchParams]);
 
+  useEffect(() => {
+    Promise.all([taskService.getCategories(), taskService.getTags()])
+      .then(([catsData, tagsData]) => {
+        setCategories(catsData || []);
+        setTags(tagsData || []);
+      })
+      .catch(() => {});
+  }, []);
+
   const fetchTasks = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -54,6 +67,8 @@ export default function Tasks() {
         search: search.trim(),
         status: statusFilter,
         priority: priorityFilter,
+        category: categoryFilter,
+        tag: tagFilter,
         ordering,
         page,
       });
@@ -66,7 +81,7 @@ export default function Tasks() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, priorityFilter, ordering, page]);
+  }, [search, statusFilter, priorityFilter, categoryFilter, tagFilter, ordering, page]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -79,6 +94,8 @@ export default function Tasks() {
     setSearch('');
     setStatusFilter('');
     setPriorityFilter('');
+    setCategoryFilter('');
+    setTagFilter('');
     setOrdering('-created_at');
     setPage(1);
     setSearchParams({});
@@ -134,7 +151,14 @@ export default function Tasks() {
     }
   };
 
-  const hasActiveFilters = Boolean(search || statusFilter || priorityFilter || ordering !== '-created_at');
+  const hasActiveFilters = Boolean(
+    search ||
+      statusFilter ||
+      priorityFilter ||
+      categoryFilter ||
+      tagFilter ||
+      ordering !== '-created_at'
+  );
 
   return (
     <div className="space-y-6">
@@ -213,6 +237,45 @@ export default function Tasks() {
               <option value="Low">Low</option>
               <option value="Medium">Medium</option>
               <option value="High">High</option>
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              aria-label="Filter by category"
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full h-9 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
+            >
+              <option value="">All Categories</option>
+              <option value="uncategorized">Uncategorized</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              aria-label="Filter by tag"
+              value={tagFilter}
+              onChange={(e) => {
+                setTagFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full h-9 px-3 text-sm rounded-lg border border-tf-border bg-tf-bg text-tf-text focus:bg-tf-card focus:outline-none focus:ring-2 focus:ring-tf-brown/15 focus:border-tf-brown"
+            >
+              <option value="">All Tags</option>
+              {tags.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  #{tag.name}
+                </option>
+              ))}
             </select>
           </div>
 

@@ -75,6 +75,19 @@ export default function Kanban() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [activityTask, setActivityTask] = useState(null);
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
+
+  useEffect(() => {
+    Promise.all([taskService.getCategories(), taskService.getTags()])
+      .then(([catsData, tagsData]) => {
+        setCategories(catsData || []);
+        setTags(tagsData || []);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchAllTasks = useCallback(async () => {
     setLoading(true);
@@ -85,7 +98,12 @@ export default function Kanban() {
       let hasNext = true;
 
       while (hasNext) {
-        const data = await taskService.getTasks({ ordering: '-created_at', page });
+        const data = await taskService.getTasks({
+          ordering: '-created_at',
+          category: categoryFilter,
+          tag: tagFilter,
+          page,
+        });
         collected.push(...(data.results || []));
         hasNext = Boolean(data.next);
         page += 1;
@@ -97,7 +115,7 @@ export default function Kanban() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [categoryFilter, tagFilter]);
 
   useEffect(() => {
     fetchAllTasks();
@@ -203,7 +221,7 @@ export default function Kanban() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#33251D]">Kanban Board</h1>
           <p className="text-sm text-[#817366] mt-0.5">
@@ -211,14 +229,45 @@ export default function Kanban() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-xl transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Add Task
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            aria-label="Filter Kanban by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-10 px-3 text-xs font-medium rounded-xl border border-[#E4D8C8] bg-[#FFFDF9] text-[#33251D] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
+          >
+            <option value="">All Categories</option>
+            <option value="uncategorized">Uncategorized</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Kanban by tag"
+            value={tagFilter}
+            onChange={(e) => setTagFilter(e.target.value)}
+            className="h-10 px-3 text-xs font-medium rounded-xl border border-[#E4D8C8] bg-[#FFFDF9] text-[#33251D] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
+          >
+            <option value="">All Tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                #{tag.name}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-xl transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Add Task
+          </button>
+        </div>
       </div>
 
       {/* Board Content */}
@@ -375,6 +424,30 @@ export default function Kanban() {
                             {task.is_overdue && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F7EBE8] text-[#9E4737] border border-[#E3BFB8]">
                                 Overdue
+                              </span>
+                            )}
+
+                            {task.category && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F0E8] border border-[#E4D8C8] text-[#33251D]">
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: task.category.color || '#6F4E37' }}
+                                />
+                                {task.category.name}
+                              </span>
+                            )}
+
+                            {task.tags?.slice(0, 2).map((tag) => (
+                              <span
+                                key={tag.id}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#EAE0D2]/70 text-[#6F4E37]"
+                              >
+                                #{tag.name}
+                              </span>
+                            ))}
+                            {task.tags?.length > 2 && (
+                              <span className="text-[10px] font-medium text-[#817366]">
+                                +{task.tags.length - 2}
                               </span>
                             )}
                           </div>

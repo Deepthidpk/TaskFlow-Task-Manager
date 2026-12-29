@@ -12,6 +12,7 @@ import {
   LogOut,
   Settings,
   Sparkles,
+  Tags,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -62,6 +63,12 @@ export default function Sidebar({ isOpen, onClose }) {
       to: '/activity',
       icon: History,
       active: location.pathname === '/activity',
+    },
+    {
+      label: 'Categories & Tags',
+      to: '/categories-tags',
+      icon: Tags,
+      active: location.pathname === '/categories-tags',
     },
     {
       label: 'To Do',

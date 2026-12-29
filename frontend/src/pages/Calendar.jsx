@@ -96,7 +96,29 @@ function TaskDetailsModal({ task, onClose, onEdit, onDelete }) {
             >
               {task.status}
             </span>
+            {task.category && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F0E8] border border-[#E4D8C8] text-[#33251D]">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: task.category.color || '#6F4E37' }}
+                />
+                {task.category.name}
+              </span>
+            )}
           </div>
+
+          {task.tags?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {task.tags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAE0D2]/70 text-[#6F4E37]"
+                >
+                  #{tag.name}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="p-3.5 rounded-xl bg-[#F5F0E8] border border-[#E4D8C8] flex items-center gap-2.5 text-sm">
             <CalendarIcon className="w-4 h-4 text-[#6F4E37] shrink-0" />
@@ -157,6 +179,10 @@ export default function Calendar() {
 
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
 
   const [detailsTask, setDetailsTask] = useState(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -165,6 +191,15 @@ export default function Calendar() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    Promise.all([taskService.getCategories(), taskService.getTags()])
+      .then(([catsData, tagsData]) => {
+        setCategories(catsData || []);
+        setTags(tagsData || []);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchAllTasks = useCallback(async () => {
     setLoading(true);
@@ -175,7 +210,14 @@ export default function Calendar() {
       let hasNext = true;
 
       while (hasNext) {
-        const data = await taskService.getTasks({ ordering: 'due_date', page });
+        const data = await taskService.getTasks({
+          ordering: 'due_date',
+          status: statusFilter,
+          priority: priorityFilter,
+          category: categoryFilter,
+          tag: tagFilter,
+          page,
+        });
         collected.push(...(data.results || []));
         hasNext = Boolean(data.next);
         page += 1;
@@ -187,19 +229,13 @@ export default function Calendar() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [statusFilter, priorityFilter, categoryFilter, tagFilter]);
 
   useEffect(() => {
     fetchAllTasks();
   }, [fetchAllTasks]);
 
-  const filteredTasks = useMemo(() => {
-    return tasks.filter((t) => {
-      if (statusFilter && t.status !== statusFilter) return false;
-      if (priorityFilter && t.priority !== priorityFilter) return false;
-      return true;
-    });
-  }, [tasks, statusFilter, priorityFilter]);
+  const filteredTasks = tasks;
 
   const { tasksByDate, unscheduledTasks } = useMemo(() => {
     const map = {};
@@ -367,6 +403,35 @@ export default function Calendar() {
             <option value="Low">Low</option>
             <option value="Medium">Medium</option>
             <option value="High">High</option>
+          </select>
+
+          <select
+            aria-label="Filter calendar by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-9 px-3 text-xs font-medium rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
+          >
+            <option value="">All Categories</option>
+            <option value="uncategorized">Uncategorized</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter calendar by tag"
+            value={tagFilter}
+            onChange={(e) => setTagFilter(e.target.value)}
+            className="h-9 px-3 text-xs font-medium rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15"
+          >
+            <option value="">All Tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                #{tag.name}
+              </option>
+            ))}
           </select>
 
           <div className="inline-flex rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] p-0.5">

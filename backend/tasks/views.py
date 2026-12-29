@@ -9,9 +9,60 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Task, TaskActivityHistory
+from .models import Category, Tag, Task, TaskActivityHistory, ensure_default_categories
 from .permissions import IsTaskOwner
-from .serializers import TaskActivitySerializer, TaskSerializer
+from .serializers import (
+    CategorySerializer,
+    TagSerializer,
+    TaskActivitySerializer,
+    TaskSerializer,
+)
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    """CRUD API for user-owned task categories with automatic default seeding."""
+
+    serializer_class = CategorySerializer
+    permission_classes = [IsAuthenticated, IsTaskOwner]
+    pagination_class = None
+
+    def get_queryset(self):
+        ensure_default_categories(self.request.user)
+        return (
+            Category.objects.filter(user=self.request.user)
+            .annotate(task_count=Count('tasks'))
+            .order_by('-is_default', 'name')
+        )
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user, is_default=False)
+
+    def destroy(self, request, *args, **kwargs):
+        category = self.get_object()
+        if category.is_default:
+            return Response(
+                {'detail': 'Default categories cannot be deleted.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+
+class TagViewSet(viewsets.ModelViewSet):
+    """CRUD API for user-owned reusable task tags."""
+
+    serializer_class = TagSerializer
+    permission_classes = [IsAuthenticated, IsTaskOwner]
+    pagination_class = None
+
+    def get_queryset(self):
+        return (
+            Tag.objects.filter(user=self.request.user)
+            .annotate(task_count=Count('tasks'))
+            .order_by('name')
+        )
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class TaskViewSet(viewsets.ModelViewSet):
@@ -21,7 +72,11 @@ class TaskViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsTaskOwner]
 
     def get_queryset(self):
-        queryset = Task.objects.filter(user=self.request.user)
+        queryset = (
+            Task.objects.filter(user=self.request.user)
+            .select_related('category')
+            .prefetch_related('tags')
+        )
 
         search = self.request.query_params.get('search', '').strip()
         if search:
@@ -35,6 +90,26 @@ class TaskViewSet(viewsets.ModelViewSet):
         if priority_filter and priority_filter in Task.Priority.values:
             queryset = queryset.filter(priority=priority_filter)
 
+        category_filter = self.request.query_params.get('category', '').strip()
+        if category_filter:
+            parts = [p.strip() for p in category_filter.split(',') if p.strip()]
+            if 'uncategorized' in parts:
+                cat_ids = [int(p) for p in parts if p.isdigit()]
+                if cat_ids:
+                    queryset = queryset.filter(Q(category__isnull=True) | Q(category_id__in=cat_ids))
+                else:
+                    queryset = queryset.filter(category__isnull=True)
+            else:
+                cat_ids = [int(p) for p in parts if p.isdigit()]
+                if cat_ids:
+                    queryset = queryset.filter(category_id__in=cat_ids)
+
+        tag_filter = self.request.query_params.get('tag', '').strip()
+        if tag_filter:
+            tag_ids = [int(p.strip()) for p in tag_filter.split(',') if p.strip().isdigit()]
+            if tag_ids:
+                queryset = queryset.filter(tags__id__in=tag_ids).distinct()
+
         ordering = self.request.query_params.get('ordering', '-created_at').strip()
         ordering_map = {
             'due_date': F('due_date').asc(nulls_last=True),
@@ -47,7 +122,10 @@ class TaskViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         with transaction.atomic():
+            tag_ids = serializer.validated_data.pop('tag_ids', [])
             task = serializer.save(user=self.request.user)
+            if tag_ids:
+                task.tags.set(tag_ids)
             actor_name = self.request.user.full_name
             TaskActivityHistory.objects.create(
                 task=task,
@@ -60,15 +138,21 @@ class TaskViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         with transaction.atomic():
             instance = serializer.instance
+            has_tag_ids = 'tag_ids' in serializer.validated_data
+            tag_ids = serializer.validated_data.pop('tag_ids', None)
+
             old_values = {
                 'title': instance.title,
                 'description': instance.description,
                 'due_date': instance.due_date.isoformat() if instance.due_date else None,
                 'priority': instance.priority,
                 'status': instance.status,
+                'category': instance.category.name if instance.category else None,
             }
 
             task = serializer.save()
+            if has_tag_ids and tag_ids is not None:
+                task.tags.set(tag_ids)
             actor_name = self.request.user.full_name
 
             new_values = {
@@ -77,6 +161,7 @@ class TaskViewSet(viewsets.ModelViewSet):
                 'due_date': task.due_date.isoformat() if task.due_date else None,
                 'priority': task.priority,
                 'status': task.status,
+                'category': task.category.name if task.category else None,
             }
 
             logs = []
@@ -85,6 +170,7 @@ class TaskViewSet(viewsets.ModelViewSet):
                 'description': 'description',
                 'due_date': 'due date',
                 'priority': 'priority',
+                'category': 'category',
             }
 
             for field, label in field_labels.items():

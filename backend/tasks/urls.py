@@ -1,9 +1,18 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from .views import AnalyticsView, DashboardStatsView, TaskActivityFeedView, TaskViewSet
+from .views import (
+    AnalyticsView,
+    CategoryViewSet,
+    DashboardStatsView,
+    TagViewSet,
+    TaskActivityFeedView,
+    TaskViewSet,
+)
 
 router = DefaultRouter()
 router.register(r'tasks', TaskViewSet, basename='task')
+router.register(r'categories', CategoryViewSet, basename='category')
+router.register(r'tags', TagViewSet, basename='tag')
 
 urlpatterns = [
     path('dashboard/stats/', DashboardStatsView.as_view(), name='dashboard-stats'),
