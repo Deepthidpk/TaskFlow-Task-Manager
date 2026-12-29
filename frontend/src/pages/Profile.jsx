@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, LogOut, Mail, Pencil, User } from 'lucide-react';
+import { Calendar, Eye, EyeOff, Lock, LogOut, Mail, Pencil, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { authService } from '../services/authService';
@@ -20,6 +20,15 @@ export default function Profile() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const [passwordForm, setPasswordForm] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: '',
+  });
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
 
   useEffect(() => {
     setFullName(user?.full_name || '');
@@ -107,6 +116,35 @@ export default function Profile() {
       setError(extractApiError(err, 'Failed to update profile.'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError('');
+
+    if (!passwordForm.current_password) {
+      setPasswordError('Current password is required.');
+      return;
+    }
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const res = await authService.changePassword(passwordForm);
+      showToast(res.message || 'Password updated successfully.', 'success');
+      setPasswordForm({
+        current_password: '',
+        new_password: '',
+        confirm_password: '',
+      });
+    } catch (err) {
+      setPasswordError(extractApiError(err, 'Failed to update password.'));
+    } finally {
+      setChangingPassword(false);
     }
   };
 
@@ -240,6 +278,95 @@ export default function Profile() {
               <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />
             )}
             Save Changes
+          </button>
+        </div>
+      </form>
+
+      {/* Change Password Card */}
+      <form
+        onSubmit={handleChangePassword}
+        className="mt-6 bg-[#FFFDF9] rounded-2xl border border-[#E4D8C8] shadow-card overflow-hidden"
+      >
+        <div className="p-6 sm:p-8 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E4D8C8] pb-3">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#6F4E37]" />
+              <h2 className="text-base font-semibold text-[#33251D]">Change Password</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasswords((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6F4E37] hover:text-[#493323]"
+            >
+              {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showPasswords ? 'Hide' : 'Show'}
+            </button>
+          </div>
+
+          {passwordError && (
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-600">
+              {passwordError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="current-password" className="block text-sm font-medium text-[#33251D] mb-1.5">
+                Current Password
+              </label>
+              <input
+                id="current-password"
+                type={showPasswords ? 'text' : 'password'}
+                value={passwordForm.current_password}
+                onChange={(e) =>
+                  setPasswordForm((prev) => ({ ...prev, current_password: e.target.value }))
+                }
+                className="w-full h-10 px-3.5 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="new-password" className="block text-sm font-medium text-[#33251D] mb-1.5">
+                New Password
+              </label>
+              <input
+                id="new-password"
+                type={showPasswords ? 'text' : 'password'}
+                value={passwordForm.new_password}
+                onChange={(e) =>
+                  setPasswordForm((prev) => ({ ...prev, new_password: e.target.value }))
+                }
+                className="w-full h-10 px-3.5 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="confirm-new-password" className="block text-sm font-medium text-[#33251D] mb-1.5">
+                Confirm New Password
+              </label>
+              <input
+                id="confirm-new-password"
+                type={showPasswords ? 'text' : 'password'}
+                value={passwordForm.confirm_password}
+                onChange={(e) =>
+                  setPasswordForm((prev) => ({ ...prev, confirm_password: e.target.value }))
+                }
+                className="w-full h-10 px-3.5 text-sm rounded-lg border border-[#E4D8C8] bg-[#F5F0E8] text-[#33251D] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 focus:border-[#A07855]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 sm:px-8 py-4 bg-[#F5F0E8]/60 border-t border-[#E4D8C8] flex justify-end">
+          <button
+            type="submit"
+            disabled={changingPassword}
+            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-[#FFFDF9] bg-[#493323] hover:bg-[#33251D] rounded-lg transition-colors disabled:opacity-60"
+          >
+            {changingPassword && (
+              <LoadingSpinner size="sm" className="border-[#FFFDF9] border-t-transparent" />
+            )}
+            Update Password
           </button>
         </div>
       </form>

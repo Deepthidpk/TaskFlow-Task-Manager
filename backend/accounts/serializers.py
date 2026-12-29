@@ -1,12 +1,11 @@
 import re
-from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
-from .models import User
+from .models import AdminAuditLog, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -14,8 +13,24 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'full_name', 'email', 'profile_photo', 'date_joined', 'is_active']
-        read_only_fields = ['id', 'email', 'date_joined', 'is_active']
+        fields = [
+            'id',
+            'full_name',
+            'email',
+            'profile_photo',
+            'role',
+            'account_status',
+            'date_joined',
+            'is_active',
+        ]
+        read_only_fields = [
+            'id',
+            'email',
+            'role',
+            'account_status',
+            'date_joined',
+            'is_active',
+        ]
 
     def validate_full_name(self, value):
         cleaned = value.strip()
@@ -95,6 +110,8 @@ class RegisterSerializer(serializers.Serializer):
             email=validated_data['email'],
             full_name=validated_data['full_name'],
             password=validated_data['password'],
+            role=User.Role.USER,
+            account_status=User.AccountStatus.ACTIVE,
         )
 
 
@@ -106,14 +123,91 @@ class LoginSerializer(serializers.Serializer):
         email = attrs.get('email', '').strip().lower()
         password = attrs.get('password', '')
 
-        user = authenticate(request=self.context.get('request'), email=email, password=password)
-        if user is None:
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None or not user.check_password(password):
             raise serializers.ValidationError('Invalid email address or password.')
-        if not user.is_active:
-            raise serializers.ValidationError('This account has been deactivated.')
+
+        if user.account_status == User.AccountStatus.DEACTIVATED or not user.is_active:
+            raise serializers.ValidationError(
+                'Your account has been deactivated. Please contact the administrator for assistance.'
+            )
 
         attrs['user'] = user
         return attrs
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, required=True)
+    new_password = serializers.CharField(write_only=True, required=True)
+    confirm_password = serializers.CharField(write_only=True, required=True)
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if not user.check_password(attrs.get('current_password', '')):
+            raise serializers.ValidationError({'current_password': 'Current password is incorrect.'})
+
+        new_password = attrs.get('new_password', '')
+        confirm_password = attrs.get('confirm_password', '')
+        if new_password != confirm_password:
+            raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+
+        if ' ' in new_password:
+            raise serializers.ValidationError({'new_password': 'Password cannot contain spaces.'})
+        if not re.search(r'[A-Z]', new_password):
+            raise serializers.ValidationError({'new_password': 'Password must contain at least one uppercase letter.'})
+        if not re.search(r'[a-z]', new_password):
+            raise serializers.ValidationError({'new_password': 'Password must contain at least one lowercase letter.'})
+        if not re.search(r'[0-9]', new_password):
+            raise serializers.ValidationError({'new_password': 'Password must contain at least one number.'})
+        if not re.search(r'[^A-Za-z0-9\s]', new_password):
+            raise serializers.ValidationError({'new_password': 'Password must contain at least one special character.'})
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+
+        return attrs
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    task_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'full_name',
+            'email',
+            'profile_photo',
+            'role',
+            'account_status',
+            'date_joined',
+            'last_login',
+            'task_count',
+        ]
+        read_only_fields = fields
+
+
+class AdminAuditLogSerializer(serializers.ModelSerializer):
+    admin_name = serializers.CharField(source='admin.full_name', read_only=True)
+    admin_email = serializers.CharField(source='admin.email', read_only=True)
+    target_user_email = serializers.CharField(source='target_user.email', read_only=True, default=None)
+
+    class Meta:
+        model = AdminAuditLog
+        fields = [
+            'id',
+            'admin_id',
+            'admin_name',
+            'admin_email',
+            'target_user_id',
+            'target_user_email',
+            'action_type',
+            'description',
+            'created_at',
+        ]
+        read_only_fields = fields
 
 
 class ForgotPasswordSerializer(serializers.Serializer):

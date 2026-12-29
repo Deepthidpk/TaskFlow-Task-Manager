@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
-import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
+import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
 import AppLayout from './layouts/AppLayout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -16,6 +16,7 @@ import Analytics from './pages/Analytics';
 import ActivityHistory from './pages/ActivityHistory';
 import CategoriesTags from './pages/CategoriesTags';
 import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
 
 export default function App() {
   return (
@@ -45,6 +46,13 @@ export default function App() {
                 <Route path="/activity" element={<ActivityHistory />} />
                 <Route path="/categories-tags" element={<CategoriesTags />} />
                 <Route path="/profile" element={<Profile />} />
+              </Route>
+            </Route>
+
+            {/* Admin-only workspace */}
+            <Route element={<AdminRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/admin" element={<AdminDashboard />} />
               </Route>
             </Route>
 

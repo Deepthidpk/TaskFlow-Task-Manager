@@ -39,4 +39,9 @@ export const authService = {
     const { data } = await api.post('/auth/reset-password/', payload);
     return data;
   },
+
+  async changePassword(payload) {
+    const { data } = await api.post('/auth/change-password/', payload);
+    return data;
+  },
 };

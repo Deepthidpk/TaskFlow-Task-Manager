@@ -1,10 +1,13 @@
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from .models import User
 
 
 class CookieJWTAuthentication(JWTAuthentication):
     """
     Authenticate using Authorization: Bearer <token> header first,
     falling back to the HttpOnly 'access_token' cookie.
+    Enforces ACTIVE account_status on every protected API request.
     """
 
     def authenticate(self, request):
@@ -18,4 +21,11 @@ class CookieJWTAuthentication(JWTAuthentication):
             return None
 
         validated_token = self.get_validated_token(raw_token)
-        return self.get_user(validated_token), validated_token
+        user = self.get_user(validated_token)
+
+        if user.account_status != User.AccountStatus.ACTIVE or not user.is_active:
+            raise AuthenticationFailed(
+                'Your account has been deactivated. Please contact the administrator for assistance.'
+            )
+
+        return user, validated_token

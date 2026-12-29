@@ -55,7 +55,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const normalizedEmail = form.email.trim().toLowerCase();
-      await login({
+      const data = await login({
         email: normalizedEmail,
         password: form.password,
       });
@@ -67,7 +67,8 @@ export default function Login() {
       }
 
       showToast('Signed in successfully.', 'success');
-      navigate(from, { replace: true });
+      const targetPath = data?.user?.role === 'ADMIN' ? '/admin' : from;
+      navigate(targetPath, { replace: true });
     } catch (err) {
       setServerError(extractApiError(err, 'Invalid email address or password.'));
     } finally {

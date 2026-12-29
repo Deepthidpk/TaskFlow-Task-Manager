@@ -11,6 +11,7 @@ import {
   ListTodo,
   LogOut,
   Settings,
+  Shield,
   Sparkles,
   Tags,
   X,
@@ -21,13 +22,23 @@ import { useToast } from '../context/ToastContext';
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const { showToast } = useToast();
 
   const searchParams = new URLSearchParams(location.search);
   const currentStatus = searchParams.get('status');
 
   const navItems = [
+    ...(user?.role === 'ADMIN'
+      ? [
+          {
+            label: 'Admin Dashboard',
+            to: '/admin',
+            icon: Shield,
+            active: location.pathname === '/admin',
+          },
+        ]
+      : []),
     {
       label: 'Dashboard',
       to: '/dashboard',
